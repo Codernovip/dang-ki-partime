@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký - PartTimeScheduler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="login-box">
+
+            <h1>PartTimeScheduler</h1>
+            <p class="subtitle">Tạo tài khoản nhân viên</p>
+
+            <h2>Đăng ký</h2>
+
+            <form id="registerForm">
+
+                <label>Họ và tên</label>
+                <input type="text" id="fullName"
+                    placeholder="Nhập họ và tên" required>
+
+                <label>Số điện thoại</label>
+                <input type="tel" id="phone"
+                    placeholder="Nhập số điện thoại" required>
+
+                <label>Tên đăng nhập</label>
+                <input type="text" id="registerUsername"
+                    placeholder="Tạo tên đăng nhập" required>
+
+                <label>Mật khẩu</label>
+                <input type="password" id="registerPassword"
+                    placeholder="Tạo mật khẩu" required>
+
+                <label>Nhập lại mật khẩu</label>
+                <input type="password" id="confirmPassword"
+                    placeholder="Nhập lại mật khẩu" required>
+
+                <button type="submit">Tạo tài khoản</button>
+
+                <p id="registerMessage" class="message"></p>
+
+            </form>
+
+            <p class="register-link">
+                Đã có tài khoản?
+                <a href="index.html">Đăng nhập</a>
+            </p>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch làm việc - PartTimeScheduler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="employee-container">
+
+        <!-- HEADER -->
+        <header class="employee-header">
+            <div>
+                <h1>DREAMGAME PARTIME</h1>
+                <p>Đăng ký lịch làm việc Part-time</p>
+            </div>
+
+            <div class="user-info">
+                <span id="employeeName">Nhân viên</span>
+                <button onclick="logout()">Đăng xuất</button>
+            </div>
+        </header>
+
+        <!-- NỘI DUNG -->
+        <main class="schedule-container">
+
+            <h2>ĐĂNG KÝ LỊCH LÀM VIỆC</h2>
+
+            <!-- SỰ KIỆN DÀNH CHO NHÂN VIÊN -->
+            <div class="employee-events">
+                <h2>Thông báo và sự kiện</h2>
+                <div id="employeeEventList"></div>
+            </div>
+
+
+            <div class="week-box">
+                <label>Chọn tuần bắt đầu:</label>
+                <input type="date" id="weekStart">
+            </div>
+
+            <!-- BẢNG LỊCH -->
+            <div class="employee-table-wrapper">
+
+                <table class="employee-schedule-table">
+
+            <thead>
+                <!-- HÀNG THỨ -->
+                <tr>
+                    <th>Nhân viên</th>
+                    <th id="date0">Thứ 2</th>
+                    <th id="date1">Thứ 3</th>
+                    <th id="date2">Thứ 4</th>
+                    <th id="date3">Thứ 5</th>
+                    <th id="date4">Thứ 6</th>
+                    <th id="date5">Thứ 7</th>
+                    <th id="date6">Chủ nhật</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <!-- HÀNG SỰ KIỆN -->
+                <tr class="event-row">
+                    <td><strong>PROMOTION</strong></td>
+                    <td id="employeeEvent0">-</td>
+                    <td id="employeeEvent1">-</td>
+                    <td id="employeeEvent2">-</td>
+                    <td id="employeeEvent3">-</td>
+                    <td id="employeeEvent4">-</td>
+                    <td id="employeeEvent5">-</td>
+                    <td id="employeeEvent6">-</td>
+                </tr>
+
+                <!-- GIỮ NGUYÊN HÀNG ĐĂNG KÝ CA LÀM CỦA BẠN Ở PHÍA DƯỚI -->
+            </tbody>
+
+                    <tbody>
+                        <tr>
+                            <td class="employee-name-cell"
+                                id="employeeTableName">
+                                Nhân viên
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="0">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="1">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="2">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="3">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="4">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="5">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+
+                            <td>
+                                <select class="shift-select" data-day="6">
+                                    <option value="">Chọn ca</option>
+                                    <option value="OFF">OFF</option>
+                                    <option value="ALL">ALL</option>
+                                    <option value="S5">S5</option>
+                                    <option value="C13">C13</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- GHI CHÚ -->
+            <div class="note-box">
+                <label>Ghi chú:</label>
+                <textarea id="note"
+                    placeholder="Nhập ghi chú nếu có..."></textarea>
+            </div>
+
+            <!-- NÚT GỬI -->
+            <button class="submit-btn" onclick="submitSchedule()">
+                GỬI ĐĂNG KÝ LỊCH
+            </button>
+
+            <p id="scheduleMessage"></p>
+
+            <!-- BẢNG MÃ CA -->
+            <div class="shift-guide">
+
+                <h3>BẢNG MÃ CA LÀM</h3>
+
+                <div class="shift-list">
+                    <div class="shift off">OFF - Nghỉ làm</div>
+                    <div class="shift all">ALL - Ca 8 tiếng</div>
+                    <div class="shift s5">S5 - 08:00 đến 16:00</div>
+                    <div class="shift c13">C13 - 15:00 đến 23:00</div>
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+<!-- LỊCH ĐĂNG KÝ CỦA NHÂN VIÊN KHÁC -->
+<section class="other-schedules">
+    <h2>Lịch đăng ký của các nhân viên khác</h2>
+    <p>Xem các ca làm mà nhân viên khác đã đăng ký trong tuần.</p>
+
+    <div class="employee-table-wrapper">
+        <table class="employee-schedule-table">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Thứ 2</th>
+                    <th>Thứ 3</th>
+                    <th>Thứ 4</th>
+                    <th>Thứ 5</th>
+                    <th>Thứ 6</th>
+                    <th>Thứ 7</th>
+                    <th>Chủ nhật</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+
+            <tbody id="otherScheduleBody">
+                <tr>
+                    <td colspan="9">Đang tải lịch...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>

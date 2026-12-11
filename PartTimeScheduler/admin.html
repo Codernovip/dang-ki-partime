@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị - PartTimeScheduler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="admin-container">
+
+        <header class="admin-header">
+            <div>
+                <h1>DREAMGAME PARTIME</h1>
+                <p>HỆ THỐNG QUẢN LÝ LỊCH LÀM PART-TIME</p>
+            </div>
+
+            <div class="admin-user">
+                <span>Quản trị viên</span>
+                <button onclick="logout()">Đăng xuất</button>
+            </div>
+        </header>
+
+        <div class="admin-layout">
+
+            <!-- MENU BÊN TRÁI -->
+            <aside class="admin-sidebar">
+                <h3>MENU QUẢN LÝ</h3>
+
+                <button
+                    id="scheduleMenu"
+                    class="admin-menu-btn active"
+                    onclick="switchAdminMenu('schedule')">
+                    📅 Quản lý lịch làm
+                </button>
+
+                <button
+                    id="accountMenu"
+                    class="admin-menu-btn"
+                    onclick="switchAdminMenu('accounts')">
+                    👥 Quản lý nhân viên
+                </button>
+            </aside>
+
+            <!-- NỘI DUNG BÊN PHẢI -->
+            <div class="admin-main-content">
+
+                <!-- MENU QUẢN LÝ LỊCH -->
+                <main class="admin-content" id="schedulePanel">
+
+                <!-- KHU VỰC QUẢN LÝ SỰ KIỆN -->
+                <div class="event-management">
+                    <h2>Quản lý sự kiện</h2>
+
+                    <form id="eventForm">
+                        <label>Tên sự kiện</label>
+                        <input type="text" id="eventTitle"
+                            placeholder="Ví dụ: Họp nhân viên" required>
+
+                        <label>Ngày diễn ra</label>
+                        <input type="date" id="eventDate" required>
+
+                        <label>Nội dung sự kiện</label>
+                        <textarea id="eventDescription"
+                            placeholder="Nhập nội dung sự kiện..." required></textarea>
+
+                        <button type="submit" class="event-save-btn"
+                            id="eventSubmitBtn">Thêm sự kiện</button>
+                    </form>
+
+                    <h3>Danh sách sự kiện đã tạo</h3>
+                    <div id="adminEventList"></div>
+                </div>
+
+
+                    <h2>BẢNG ĐĂNG KÝ LỊCH LÀM VIỆC</h2>
+
+                    <div class="admin-filter">
+                        <label>Chọn tuần:</label>
+                        <input type="date" id="adminWeek">
+                        <button onclick="renderAdminRequests()">Xem lịch</button>
+                    </div>
+
+                    <div class="admin-stats">
+                        <div class="stat-card">
+                            <h3 id="totalRequests">0</h3>
+                            <p>Tổng đăng ký</p>
+                        </div>
+
+                        <div class="stat-card">
+                            <h3 id="pendingRequests">0</h3>
+                            <p>Chờ duyệt</p>
+                        </div>
+
+                        <div class="stat-card">
+                            <h3 id="approvedRequests">0</h3>
+                            <p>Đã duyệt</p>
+                        </div>
+                    </div>
+
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Họ tên nhân viên</th>
+                                    <th>T2</th>
+                                    <th>T3</th>
+                                    <th>T4</th>
+                                    <th>T5</th>
+                                    <th>T6</th>
+                                    <th>T7</th>
+                                    <th>CN</th>
+                                    <th>Ghi chú</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="adminScheduleBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="admin-legend">
+                        <span class="legend-off">OFF - Nghỉ</span>
+                        <span class="legend-all">ALL - 8 tiếng</span>
+                        <span class="legend-s5">S5 - 08h đến 16h</span>
+                        <span class="legend-c13">C13 - 15h đến 23h</span>
+                    </div>
+
+                    <p id="adminMessage"></p>
+                </main>
+
+                <!-- MENU QUẢN LÝ NHÂN VIÊN -->
+                <section class="account-management"
+                    id="accountPanel"
+                    style="display: none;">
+
+                    <h2>QUẢN LÝ TÀI KHOẢN NHÂN VIÊN</h2>
+                    <p>Kiểm tra và phê duyệt tài khoản nhân viên mới.</p>
+
+                    <div class="employee-table-wrapper">
+                        <table class="employee-schedule-table">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Họ tên</th>
+                                    <th>Số điện thoại</th>
+                                    <th>Tài khoản</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="accountRequestBody">
+                                <tr>
+                                    <td colspan="6">Đang tải tài khoản...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
