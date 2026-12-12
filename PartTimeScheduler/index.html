@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập - PartTimeScheduler</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -13,16 +15,16 @@
     <div class="container">
         <div class="login-box">
 
-            <h1>PartTimeScheduler</h1>
+            <h1>DREAMGAME TÂN PHÚ</h1>
             <p class="subtitle">Hệ thống đăng ký lịch làm Part-time</p>
 
             <h2>Đăng nhập</h2>
 
             <form id="loginForm">
 
-                <label>Tên đăng nhập</label>
-                <input type="text" id="loginUsername"
-                    placeholder="Nhập tên đăng nhập" required>
+                <label>Địa chỉ email</label>
+                <input type="email" id="loginUsername"
+                    placeholder="Nhập địa chỉ email" required>
 
                 <label>Mật khẩu</label>
                 <input type="password" id="loginPassword"
@@ -42,7 +44,21 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
+<!-- Firebase Config -->
+<script src="firebase-config.js"></script>
+
+<!-- JavaScript chính -->
+<script src="script.js"></script>
 </body>
+
+    <footer class="site-footer">
+        <p>© Kiet DG</p>
+        <p>Hệ thống đăng ký lịch làm việc Part-time</p>
+    </footer>
+
 </html>

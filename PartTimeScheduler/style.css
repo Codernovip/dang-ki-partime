@@ -1,216 +1,430 @@
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+/* ===================================
+   RESET & BIẾN TOÀN CỤC
+=================================== */
+:root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --primary-light: #eef2ff;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
+    --shadow: 0 4px 16px rgba(15, 23, 42, .08);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, .12);
+    --gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 60%, #7c3aed 100%);
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
 
 body {
-    font-family: Arial, sans-serif;
-    background: #eef3f9;
+    font-family: var(--font);
+    background: var(--bg);
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(99, 102, 241, .10), transparent 40%),
+        radial-gradient(circle at 100% 0%, rgba(124, 58, 237, .08), transparent 35%);
+    background-attachment: fixed;
+    color: var(--text);
     min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
 }
 
-.container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    padding: 20px;
-}
-
-.login-box {
-    background: white;
-    width: 100%;
-    max-width: 420px;
-    padding: 35px;
-    border-radius: 15px;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.1);
-}
+/* ===================================
+   TYPOGRAPHY
+=================================== */
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -.02em; }
 
 h1 {
     text-align: center;
-    color: #2563eb;
     font-size: 26px;
-}
-
-.subtitle {
-    text-align: center;
-    color: #777;
-    margin: 12px 0 30px;
-    font-size: 14px;
+    font-weight: 800;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
 h2 {
     text-align: center;
     margin-bottom: 25px;
-    color: #222;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
 }
 
+.subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    margin: 12px 0 30px;
+    font-size: 14px;
+}
+
+/* ===================================
+   FORM ELEMENTS
+=================================== */
 label {
     display: block;
     margin-bottom: 8px;
-    font-weight: bold;
-    font-size: 14px;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
 }
 
-input {
+input, textarea, select {
     width: 100%;
-    padding: 12px;
-    margin-bottom: 18px;
-    border: 1px solid #ccc;
-    border-radius: 7px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
     outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s, background .2s;
 }
 
-input:focus {
-    border-color: #2563eb;
+input:focus, textarea:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .12);
 }
+
+textarea { resize: vertical; min-height: 90px; }
 
 button {
     width: 100%;
-    padding: 13px;
-    background: #2563eb;
+    padding: 13px 18px;
+    background: var(--gradient);
     color: white;
     border: none;
-    border-radius: 7px;
-    font-size: 16px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, .35);
+    transition: transform .15s, box-shadow .2s, filter .2s;
 }
 
 button:hover {
-    background: #1d4ed8;
+    filter: brightness(1.06);
+    box-shadow: 0 6px 20px rgba(79, 70, 229, .45);
+    transform: translateY(-1px);
 }
 
+button:active { transform: translateY(0); }
+
+button:focus-visible {
+    outline: 3px solid rgba(79, 70, 229, .35);
+    outline-offset: 2px;
+}
+/* ===================================
+   TRANG ĐĂNG NHẬP / ĐĂNG KÝ (CẬP NHẬT)
+=================================== */
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 40px 20px; /* Tăng padding trên dưới để form xích xuống */
+}
+
+.login-box {
+    background: rgba(255, 255, 255, .9);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    width: 100%;
+    max-width: 440px;
+    padding: 45px 40px 35px; /* Tăng padding-top để nội dung xích xuống */
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .6);
+    box-shadow: var(--shadow-lg);
+    animation: fadeUp .5s ease both;
+}
+
+/* Khoảng cách giữa các trường nhập liệu */
+.login-box label {
+    display: block;
+    margin-top: 20px; /* Thêm khoảng cách phía trên label */
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
+}
+
+/* Ô input không cần margin-bottom quá lớn vì đã có margin-top của label */
+.login-box input {
+    width: 100%;
+    padding: 14px 16px; /* Làm ô input cao ráo hơn chút */
+    margin-bottom: 0; /* Xóa margin cũ để tránh bị dính nút */
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    outline: none;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.login-box input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .12);
+}
+
+/* Nút đăng nhập xích xuống và có khoảng cách với ô mật khẩu */
+.login-box button {
+    margin-top: 25px; /* Tạo khoảng trống phía trên nút */
+    width: 100%;
+    padding: 15px;
+    font-size: 16px;
+}
+
+/* Chỉnh lại h2 cho cân đối */
+.login-box h2 {
+    margin-bottom: 25px;
+    color: var(--text);
+}
 .register-link {
     text-align: center;
-    margin-top: 22px;
+    margin-top: 35px; /* Tăng khoảng cách phía trên để xích xuống */
+    padding-top: 20px; /* Thêm khoảng đệm */
+    border-top: 1px solid #e2e8f0; /* Thêm đường kẻ mờ phân cách cho đẹp */
     font-size: 14px;
+    color: var(--text-muted);
 }
 
 .register-link a {
-    color: #2563eb;
+    color: var(--primary);
     text-decoration: none;
-    font-weight: bold;
+    font-weight: 700;
 }
 
-.message {
-    text-align: center;
-    margin-top: 15px;
-    font-size: 14px;
+.register-link a:hover {
+    text-decoration: underline;
 }
-
-/* GIAO DIỆN NHÂN VIÊN */
-
+/* ===================================
+   GIAO DIỆN NHÂN VIÊN
+=================================== */
 .employee-container {
-    max-width: 1200px;
+    max-width: 1240px;
     margin: auto;
-    padding: 25px;
+    padding: 28px 20px;
 }
 
-.employee-header {
+.employee-header,
+.admin-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 25px;
+    background: rgba(255, 255, 255, .9);
+    backdrop-filter: blur(12px);
+    padding: 22px 26px;
+    border-radius: var(--radius);
+    margin-bottom: 26px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    gap: 20px;
+    flex-wrap: wrap;
 }
 
-.employee-header h1 {
-    color: #2563eb;
+.employee-header h1,
+.admin-header h1 {
+    text-align: left;
+    color: var(--primary);
+    background: none;
+    -webkit-text-fill-color: initial;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    font-size: 24px;
 }
 
-.employee-header p {
-    color: #777;
-    margin-top: 8px;
+.employee-header p,
+.admin-header p {
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-size: 13px;
 }
 
-.user-info {
+.user-info,
+.admin-user {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 14px;
+    flex-wrap: wrap;
 }
 
-.user-info button {
+.user-info span,
+.admin-user span {
+    font-weight: 700;
+    color: var(--text);
+    background: var(--primary-light);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13.5px;
+}
+
+.user-info button,
+.admin-user button {
     width: auto;
     padding: 10px 18px;
+    font-size: 13.5px;
+    background: #0f172a;
+    box-shadow: none;
+}
+
+.user-info button:hover,
+.admin-user button:hover {
+    background: var(--danger);
+    box-shadow: 0 4px 14px rgba(239, 68, 68, .4);
 }
 
 .schedule-container {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
+    background: var(--surface);
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
 }
 
 .schedule-container h2 {
-    color: #2563eb;
+    color: var(--primary);
+    font-size: 20px;
 }
 
 .instruction {
     text-align: center;
-    color: #777;
-    margin-bottom: 25px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+    font-size: 14px;
 }
 
 .week-box {
-    margin-bottom: 20px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
 }
+
+.week-box label { margin-bottom: 0; }
 
 .week-box input {
     width: auto;
-    margin: 10px 0;
+    margin: 0;
 }
 
+/* Bảng lịch */
+.employee-table-wrapper,
+.admin-table-wrapper,
 .table-wrapper {
+    width: 100%;
     overflow-x: auto;
+    margin-top: 22px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
 }
 
+.employee-schedule-table,
+.admin-table,
 .schedule-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 500px;
+    min-width: 900px;
+    table-layout: fixed;
+    background: #fff;
 }
 
+.employee-schedule-table th,
+.employee-schedule-table td,
+.admin-table th,
+.admin-table td,
 .schedule-table th,
 .schedule-table td {
-    border: 1px solid #ccc;
-    padding: 12px;
+    border: 1px solid var(--border);
+    padding: 12px 8px;
     text-align: center;
+    font-size: 13.5px;
 }
 
+.employee-schedule-table th,
+.admin-table th,
 .schedule-table th {
-    background: #2563eb;
-    color: white;
+    background: #f8fafc;
+    color: var(--text);
+    font-weight: 700;
+    height: 58px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
 }
 
-.schedule-table select {
-    padding: 9px;
+.employee-schedule-table th:first-child { width: 180px; }
+
+.employee-schedule-table td { height: 88px; }
+
+.employee-name-cell {
+    font-weight: 700;
+    background: #f8fafc !important;
+    color: var(--primary);
+}
+
+.employee-schedule-table select {
     width: 100%;
-    border-radius: 5px;
+    min-width: 88px;
+    padding: 11px 5px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .15s;
 }
 
-.note-box {
-    margin-top: 25px;
-}
+.employee-schedule-table select:hover { transform: scale(1.03); }
+
+/* Màu ca làm */
+.employee-schedule-table select.shift-OFF { background: #fecaca; color: #991b1b; border-color: #f87171; }
+.employee-schedule-table select.shift-ALL { background: #bbf7d0; color: #14532d; border-color: #4ade80; }
+.employee-schedule-table select.shift-S5  { background: #bfdbfe; color: #1e3a8a; border-color: #60a5fa; }
+.employee-schedule-table select.shift-C13 { background: #fed7aa; color: #7c2d12; border-color: #fb923c; }
+
+.note-box { margin-top: 25px; }
 
 .note-box textarea {
     width: 100%;
     min-height: 90px;
-    padding: 12px;
+    padding: 14px;
     margin-top: 10px;
-    border: 1px solid #ccc;
-    border-radius: 7px;
-    resize: vertical;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
 }
 
 .submit-btn {
     margin-top: 20px;
+    padding: 15px;
+    font-size: 16px;
+    letter-spacing: .3px;
 }
 
+#scheduleMessage {
+    margin-top: 16px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14.5px;
+}
+
+/* Bảng mã ca */
 .shift-guide {
-    margin-top: 30px;
+    margin-top: 32px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--border);
 }
 
 .shift-list {
@@ -221,180 +435,167 @@ button:hover {
 }
 
 .shift {
-    padding: 15px;
+    padding: 16px;
     text-align: center;
-    font-weight: bold;
-    border-radius: 6px;
-}
-
-.off {
-    background: red;
-    color: white;
-}
-
-.all {
-    background: #00e900;
-    color: black;
-}
-
-.s5 {
-    background: #76a5e8;
-    color: black;
-}
-
-.c13 {
-    background: #f4b66f;
-    color: black;
-}
-
-@media (max-width: 600px) {
-    .employee-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-    }
-
-    .shift-list {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* BẢNG LỊCH NHÂN VIÊN KIỂU EXCEL */
-
-.employee-table-wrapper {
-    width: 100%;
-    overflow-x: auto;
-    margin-top: 25px;
-}
-
-.employee-schedule-table {
-    width: 100%;
-    min-width: 850px;
-    border-collapse: collapse;
-    table-layout: fixed;
-}
-
-.employee-schedule-table th,
-.employee-schedule-table td {
-    border: 1px solid #999;
-    padding: 12px 8px;
-    text-align: center;
-}
-
-.employee-schedule-table th {
-    background: #d9eaf7;
-    color: #222;
-    font-weight: bold;
-    height: 55px;
-}
-
-.employee-schedule-table th:first-child {
-    width: 180px;
-}
-
-.employee-schedule-table td {
-    height: 85px;
-    background: white;
-}
-
-.employee-name-cell {
-    font-weight: bold;
-    background: #e8eef5 !important;
-}
-
-.employee-schedule-table select {
-    width: 100%;
-    min-width: 85px;
-    padding: 12px 5px;
-    border: 1px solid #aaa;
-    border-radius: 5px;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
     font-size: 14px;
-    font-weight: bold;
+    border: 1.5px solid transparent;
+}
+
+.off { background: #fecaca; color: #991b1b; border-color: #f87171; }
+.all { background: #bbf7d0; color: #14532d; border-color: #4ade80; }
+.s5  { background: #bfdbfe; color: #1e3a8a; border-color: #60a5fa; }
+.c13 { background: #fed7aa; color: #7c2d12; border-color: #fb923c; }
+
+/* Bảng nhân viên khác */
+.other-schedules {
+    max-width: 1240px;
+    margin: 40px auto;
+    padding: 26px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.other-schedules h2 {
+    font-size: 20px;
+    color: var(--primary);
+    text-align: left;
+    margin-bottom: 8px;
+}
+
+.other-schedules p { color: var(--text-muted); margin-bottom: 20px; font-size: 14px; }
+
+.other-schedules table { min-width: 950px; }
+
+.other-schedules td {
     text-align: center;
-    cursor: pointer;
+    padding: 12px;
+    font-size: 13.5px;
 }
 
-/* MÀU CA LÀM */
-
-.employee-schedule-table select.shift-OFF {
-    background: #ff1717;
-    color: white;
+.other-schedules td:first-child {
+    font-weight: 700;
+    text-align: left;
+    color: var(--primary);
 }
 
-.employee-schedule-table select.shift-ALL {
-    background: #00e900;
-    color: black;
-}
+/* Màu ca dùng chung cho bảng xem lịch */
+.shift-S5  { background-color: #bfdbfe !important; color: #1e3a8a !important; font-weight: 700; }
+.shift-C13 { background-color: #fed7aa !important; color: #7c2d12 !important; font-weight: 700; }
+.shift-ALL { background-color: #bbf7d0 !important; color: #14532d !important; font-weight: 700; }
+.shift-OFF { background-color: #fecaca !important; color: #991b1b !important; font-weight: 700; }
 
-.employee-schedule-table select.shift-S5 {
-    background: #76a5e8;
-    color: black;
-}
-
-.employee-schedule-table select.shift-C13 {
-    background: #f4b66f;
-    color: black;
-}
-
-#scheduleMessage {
-    margin-top: 15px;
-    text-align: center;
-    font-weight: bold;
-}
-
-@media (max-width: 600px) {
-    .schedule-container {
-        padding: 15px;
-    }
-
-    .employee-schedule-table {
-        min-width: 850px;
-    }
-}
-
-/* TRANG QUẢN TRỊ */
-
+/* ===================================
+   TRANG QUẢN TRỊ
+=================================== */
 .admin-container {
-    max-width: 1500px;
+    max-width: 1520px;
     margin: auto;
-    padding: 20px;
+    padding: 24px 20px;
 }
 
-.admin-header {
+.admin-layout {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 25px;
+    gap: 22px;
+    align-items: flex-start;
 }
 
-.admin-header h1 {
-    color: #2563eb;
+.admin-sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: #0f172a;
+    padding: 22px 18px;
+    border-radius: var(--radius);
+    color: white;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 20px;
 }
 
-.admin-header p {
-    color: #777;
-    margin-top: 8px;
-    font-size: 13px;
+.admin-sidebar h3 {
+    font-size: 12px;
+    margin-bottom: 18px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 700;
 }
 
-.admin-user {
+.admin-menu-btn {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 10px;
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #cbd5e1;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background .2s, color .2s, transform .15s;
 }
 
-.admin-user button {
-    width: auto;
-    padding: 10px 15px;
+.admin-menu-btn:hover {
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    transform: translateX(2px);
+    box-shadow: none;
 }
 
-.admin-content {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
+.admin-menu-btn.active {
+    background: var(--gradient);
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, .45);
+}
+
+.admin-main-content { flex: 1; min-width: 0; }
+
+.admin-content,
+.account-management,
+.event-management {
+    background: var(--surface);
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-content h2,
+.account-management h2,
+.event-management h2 {
+    color: var(--primary);
+    font-size: 20px;
+    text-align: left;
+    margin-bottom: 8px;
+}
+
+.admin-content > h2,
+.account-management > h2,
+.event-management > h2 {
+    text-align: left;
+    margin-bottom: 8px;
+}
+
+#systemTime {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 6px 14px;
+    border-radius: 999px;
+    letter-spacing: .05em;
+    margin: 6px 0 16px;
+    font-variant-numeric: tabular-nums;
 }
 
 .admin-filter {
@@ -402,417 +603,434 @@ button:hover {
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
 }
 
-.admin-filter input {
-    width: auto;
-    margin: 0;
-}
+.admin-filter label { margin-bottom: 0; }
 
-.admin-filter button {
-    width: auto;
-    padding: 10px 20px;
-}
+.admin-filter input { width: auto; margin: 0; }
 
+.admin-filter button { width: auto; padding: 11px 22px; }
+
+/* Thống kê */
 .admin-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin-bottom: 25px;
+    gap: 16px;
+    margin-bottom: 24px;
 }
 
 .stat-card {
-    background: #eff6ff;
-    padding: 20px;
-    border-radius: 10px;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+    padding: 22px 18px;
+    border-radius: var(--radius-sm);
     text-align: center;
+    border: 1px solid var(--border);
+    transition: transform .2s, box-shadow .2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
 }
 
 .stat-card h3 {
-    color: #2563eb;
-    font-size: 28px;
+    color: var(--primary);
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
 }
 
 .stat-card p {
-    color: #555;
-    margin-top: 8px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
 }
 
-.admin-table-wrapper {
-    overflow-x: auto;
-}
-
-.admin-table {
-    width: 100%;
-    min-width: 1050px;
-    border-collapse: collapse;
-}
-
-.admin-table th,
-.admin-table td {
-    border: 1px solid #ccc;
-    padding: 12px 8px;
-    text-align: center;
-}
-
-.admin-table th {
-    background: #2563eb;
-    color: white;
-}
+/* Bảng admin */
+.admin-table { min-width: 1050px; }
 
 .admin-table td:nth-child(2) {
     text-align: left;
-    font-weight: bold;
+    font-weight: 700;
+    color: var(--text);
 }
 
-.shift-cell {
-    font-weight: bold;
-}
+.shift-cell { font-weight: 700; }
 
-.shift-OFF {
-    background: #ff1717;
-    color: white;
-}
-
-.shift-ALL {
-    background: #00e900;
-    color: black;
-}
-
-.shift-S5 {
-    background: #76a5e8;
-    color: black;
-}
-
-.shift-C13 {
-    background: #f4b66f;
-    color: black;
-}
-
-.status-pending {
-    color: #d97706;
-    font-weight: bold;
-}
-
-.status-approved {
-    color: #16a34a;
-    font-weight: bold;
-}
+.status-pending  { color: var(--warning); font-weight: 700; }
+.status-approved { color: var(--success); font-weight: 700; }
+.status-rejected { color: var(--danger); font-weight: 700; }
 
 .approve-btn {
-    background: #16a34a;
+    background: linear-gradient(135deg, #10b981, #059669) !important;
     padding: 8px 12px;
     margin-bottom: 5px;
+    box-shadow: 0 3px 10px rgba(16, 185, 129, .3);
 }
 
 .reject-btn {
-    background: #dc2626;
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
     padding: 8px 12px;
+    box-shadow: 0 3px 10px rgba(239, 68, 68, .3);
 }
 
+.delete-btn {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin: 3px;
+    width: auto;
+    font-size: 13px;
+    box-shadow: 0 3px 10px rgba(239, 68, 68, .3);
+}
+
+.delete-btn:hover { background: #b91c1c !important; }
+
+/* Chú thích */
 .admin-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 25px;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border);
 }
 
 .admin-legend span {
-    padding: 10px;
-    border-radius: 5px;
-    font-weight: bold;
-}
-
-.legend-off {
-    background: red;
-    color: white;
-}
-
-.legend-all {
-    background: #00e900;
-}
-
-.legend-s5 {
-    background: #76a5e8;
-}
-
-.legend-c13 {
-    background: #f4b66f;
-}
-
-@media (max-width: 600px) {
-    .admin-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-    }
-
-    .admin-stats {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* BẢNG XEM LỊCH NHÂN VIÊN KHÁC */
-.other-schedules {
-    margin-top: 40px;
-    padding: 20px;
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
-}
-
-.other-schedules h2 {
-    font-size: 21px;
-    color: #2563eb;
-    margin-bottom: 10px;
-}
-
-.other-schedules p {
-    color: #666;
-    margin-bottom: 20px;
-}
-
-.other-schedules table {
-    min-width: 950px;
-}
-
-.other-schedules td {
-    text-align: center;
-    padding: 12px;
-}
-
-.other-schedules td:first-child {
-    font-weight: bold;
-    text-align: left;
-}
-
-/* S5 - Xanh lá đậm */
-.shift-S5 {
-    background-color: #166534 !important;
-    color: white !important;
-    font-weight: bold;
-}
-
-/* C13 - Xám */
-.shift-C13 {
-    background-color: #6b7280 !important;
-    color: white !important;
-    font-weight: bold;
-}
-
-/* ALL - Xanh lá sáng */
-.shift-ALL {
-    background-color: #4ade80 !important;
-    color: #14532d !important;
-    font-weight: bold;
-}
-
-/* OFF - Đỏ nhạt */
-.shift-OFF {
-    background-color: #fee2e2 !important;
-    color: #991b1b !important;
-    font-weight: bold;
-}
-
-/* BỐ CỤC MENU ADMIN */
-.admin-layout {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-}
-
-.admin-sidebar {
-    width: 230px;
-    min-width: 230px;
-    background: #1e293b;
-    padding: 20px;
-    border-radius: 12px;
-    color: white;
-}
-
-.admin-sidebar h3 {
-    font-size: 16px;
-    margin-bottom: 20px;
-}
-
-.admin-menu-btn {
-    display: block;
-    width: 100%;
-    padding: 13px;
-    margin-bottom: 10px;
-    border: none;
+    padding: 9px 14px;
     border-radius: 8px;
-    background: transparent;
-    color: white;
-    text-align: left;
-    cursor: pointer;
-    font-size: 14px;
+    font-weight: 700;
+    font-size: 12.5px;
+    border: 1.5px solid transparent;
 }
 
-.admin-menu-btn:hover {
-    background: #334155;
+.legend-off { background: #fecaca; color: #991b1b; border-color: #f87171; }
+.legend-all { background: #bbf7d0; color: #14532d; border-color: #4ade80; }
+.legend-s5  { background: #bfdbfe; color: #1e3a8a; border-color: #60a5fa; }
+.legend-c13 { background: #fed7aa; color: #7c2d12; border-color: #fb923c; }
+
+#adminMessage {
+    margin-top: 16px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--success);
 }
 
-.admin-menu-btn.active {
-    background: #2563eb;
-    color: white;
-    font-weight: bold;
-}
-
-.admin-main-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.admin-main-content > * {
-    margin-top: 0;
-}
-
-@media (max-width: 768px) {
-    .admin-layout {
-        flex-direction: column;
-    }
-
-    .admin-sidebar {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
-    .admin-main-content {
-        width: 100%;
-    }
-}
-
-/* Ô chỉnh sửa ca trong Admin */
+/* Ô chỉnh sửa ca admin */
 .admin-shift-select {
-    width: 75px;
-    padding: 7px 3px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-weight: bold;
+    width: 78px;
+    padding: 8px 4px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
     cursor: pointer;
+    text-align: center;
 }
 
-.admin-shift-select.shift-S5 {
-    background-color: #166534;
-    color: white;
-}
+.admin-shift-select.shift-S5  { background: #bfdbfe; color: #1e3a8a; border-color: #60a5fa; }
+.admin-shift-select.shift-ALL { background: #bbf7d0; color: #14532d; border-color: #4ade80; }
+.admin-shift-select.shift-C13 { background: #fed7aa; color: #7c2d12; border-color: #fb923c; }
+.admin-shift-select.shift-OFF { background: #fecaca; color: #991b1b; border-color: #f87171; }
 
-.admin-shift-select.shift-ALL {
-    background-color: #4ade80;
-    color: #14532d;
-}
-
-.admin-shift-select.shift-C13 {
-    background-color: #6b7280;
-    color: white;
-}
-
-.admin-shift-select.shift-OFF {
-    background-color: #fee2e2;
-    color: #991b1b;
-}
-.delete-btn {
-    background-color: #dc2626;
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    margin: 3px;
-}
-
-.delete-btn:hover {
-    background-color: #991b1b;
-}
-
-/* Khu vực quản lý sự kiện */
-.event-management,
-.employee-events {
-    background: white;
-    padding: 20px;
-    margin-bottom: 20px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
-.event-management h2,
-.employee-events h2 {
-    margin-bottom: 15px;
-    color: #1e293b;
-}
-
+/* ===================================
+   QUẢN LÝ SỰ KIỆN
+=================================== */
 .event-management input,
 .event-management textarea {
     display: block;
     width: 100%;
-    padding: 10px;
-    margin: 8px 0 15px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
+    padding: 12px 14px;
+    margin: 8px 0 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
     box-sizing: border-box;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
 }
 
-.event-management textarea {
-    min-height: 80px;
+.event-management input:focus,
+.event-management textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .12);
 }
+
+.event-management textarea { min-height: 90px; }
 
 .event-save-btn {
-    background: #2563eb;
+    background: var(--gradient);
     color: white;
     border: none;
-    padding: 10px 18px;
-    border-radius: 7px;
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
+    font-weight: 700;
+    width: auto;
 }
 
 .event-item,
 .employee-event-item {
-    background: #eff6ff;
-    border-left: 5px solid #2563eb;
-    padding: 15px;
+    background: #f8fafc;
+    border-left: 5px solid var(--primary);
+    padding: 16px 18px;
     margin: 12px 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    border-left-width: 5px;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.event-item:hover,
+.employee-event-item:hover {
+    transform: translateX(3px);
+    box-shadow: var(--shadow-sm);
 }
 
 .event-item p,
 .employee-event-item p {
     margin: 6px 0;
+    font-size: 13.5px;
+    color: var(--text-muted);
 }
 
-.event-actions {
-    margin-top: 10px;
-}
+.event-item strong { color: var(--text); font-size: 15px; }
+
+.event-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 
 .event-actions button {
-    padding: 7px 12px;
-    margin-right: 6px;
+    padding: 8px 14px;
+    margin-right: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     cursor: pointer;
+    width: auto;
+    font-size: 13px;
+    font-weight: 600;
 }
+
+/* Hàng sự kiện trong bảng */
 .event-row td {
-    background-color: #eff6ff;
+    background-color: #eef2ff;
     min-width: 90px;
     text-align: center;
     vertical-align: middle;
 }
 
 .event-row td:first-child {
-    background-color: #dbeafe;
-    color: #1e40af;
-    font-weight: bold;
+    background-color: #e0e7ff;
+    color: var(--primary-dark);
+    font-weight: 700;
 }
 
 .event-label {
-    background-color: #2563eb;
+    background: var(--gradient);
     color: white;
-    padding: 6px;
+    padding: 6px 8px;
     margin: 3px 0;
-    border-radius: 5px;
-    font-size: 12px;
-    font-weight: bold;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
     overflow-wrap: anywhere;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, .3);
+}
+
+/* ===================================
+   RESPONSIVE
+=================================== */
+@media (max-width: 768px) {
+    .admin-layout { flex-direction: column; }
+
+    .admin-sidebar {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        position: static;
+    }
+
+    .admin-main-content { width: 100%; }
+
+    .admin-stats { grid-template-columns: 1fr; }
+
+    .employee-header,
+    .admin-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .employee-container,
+    .admin-container,
+    .other-schedules { padding: 16px; }
+
+    .schedule-container,
+    .admin-content,
+    .account-management,
+    .event-management { padding: 18px; }
+
+    .shift-list { grid-template-columns: 1fr; }
+
+    .login-box { padding: 28px 22px; }
+}
+/* ===================================
+   XUẤT ẢNH LỊCH LÀM VIỆC - ADMIN
+=================================== */
+
+.export-management {
+    background: var(--surface);
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.export-management h2 {
+    color: var(--primary);
+    font-size: 20px;
+    text-align: left;
+    margin-bottom: 12px;
+}
+
+.export-management > p {
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.export-controls {
+    display: flex;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.export-controls > div {
+    min-width: 220px;
+    flex: 1;
+}
+
+.export-controls label {
+    margin-bottom: 8px;
+}
+
+.export-controls input {
+    width: 100%;
+}
+
+.export-controls button {
+    width: auto;
+    min-width: 210px;
+    background: linear-gradient(135deg, #059669, #047857);
+    box-shadow: 0 4px 14px rgba(5, 150, 105, .25);
+}
+
+.export-management .export-hint {
+    margin-top: 16px;
+    font-size: 13px;
+}
+
+#exportMessage {
+    margin-top: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 700px) {
+    .export-controls {
+        align-items: stretch;
+    }
+
+    .export-controls button {
+        width: 100%;
+    }
+}
+/* ===================================
+   XUẤT ẢNH LỊCH LÀM VIỆC - ADMIN
+=================================== */
+
+.export-management {
+    background: var(--surface);
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+}
+
+.export-management h2 {
+    color: var(--primary);
+    font-size: 20px;
+    text-align: left;
+    margin-bottom: 12px;
+}
+
+.export-management > p {
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.export-controls {
+    display: flex;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.export-controls > div {
+    min-width: 220px;
+    flex: 1;
+}
+
+.export-controls label {
+    margin-bottom: 8px;
+}
+
+.export-controls input {
+    width: 100%;
+}
+
+.export-controls button {
+    width: auto;
+    min-width: 210px;
+    background: linear-gradient(135deg, #059669, #047857);
+    box-shadow: 0 4px 14px rgba(5, 150, 105, .25);
+}
+
+.export-management .export-hint {
+    margin-top: 16px;
+    font-size: 13px;
+}
+
+#exportMessage {
+    margin-top: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 700px) {
+    .export-controls {
+        align-items: stretch;
+    }
+
+    .export-controls button {
+        width: 100%;
+    }
 }

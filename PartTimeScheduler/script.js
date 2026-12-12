@@ -4,8 +4,8 @@
 =================================== */
 
 const adminAccount = {
-    username: "admin",
-    password: "admin123",
+    username: "admin@gmail.com",
+    password: "Khang@2002",
     role: "admin"
 };
 
@@ -34,16 +34,34 @@ function escapeEventHTML(value) {
         "'": "&#39;"
     })[char]);
 }
+// cập nhật đồng hồ hệ thống
+function updateSystemClock() {
+    const timeElement = document.getElementById("systemTime");
 
+    if (!timeElement) return;
+
+    const now = new Date();
+
+    timeElement.textContent = now.toLocaleTimeString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    });
+}
+
+updateSystemClock();
+setInterval(updateSystemClock, 1000);
 
 /* ===================================
-   XỬ LÝ ĐĂNG KÝ
+   XỬ LÝ ĐĂNG KÝ BẰNG FIREBASE
 =================================== */
 
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
-    registerForm.addEventListener("submit", function(event) {
+    registerForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
         const name = document.getElementById("fullName").value.trim();
@@ -59,94 +77,162 @@ if (registerForm) {
             return;
         }
 
-        const users = getUsers();
-
-        const exists = users.some(user => user.username === username);
-
-        if (username === "admin" || exists) {
+        if (!window.auth || !window.db) {
             message.style.color = "red";
-            message.textContent = "Tên đăng nhập đã tồn tại!";
+            message.textContent = "Firebase chưa kết nối!";
             return;
         }
 
-        const newUser = {
-            name: name,
-            phone: phone,
-            username: username,
-            password: password,
-            role: "employee",
-            status: "pending"
-        };
+        try {
+            message.style.color = "blue";
+            message.textContent = "Đang tạo tài khoản...";
 
-        users.push(newUser);
+            // Tạo tài khoản Firebase Authentication
+            const result = await window.auth.createUserWithEmailAndPassword(
+                username,
+                password
+            );
 
-        localStorage.setItem("users", JSON.stringify(users));
+            const uid = result.user.uid;
 
-        message.style.color = "green";
-        message.textContent = "Đăng ký thành công!";
+            // Lưu hồ sơ nhân viên vào Firestore
+            await window.db.collection("users").doc(uid).set({
+                name: name,
+                phone: phone,
+                email: username,
+                role: "employee",
+                status: "pending",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
 
-        registerForm.reset();
+            message.style.color = "green";
+            message.textContent =
+                "Đăng ký thành công! Vui lòng chờ Admin phê duyệt.";
+
+            registerForm.reset();
+
+            // Đăng xuất để nhân viên chờ duyệt không tự đăng nhập
+            await window.auth.signOut();
+
+        } catch (error) {
+            console.error("Lỗi đăng ký:", error);
+
+            message.style.color = "red";
+
+            if (error.code === "auth/email-already-in-use") {
+                message.textContent = "Email này đã được đăng ký!";
+            } else if (error.code === "auth/weak-password") {
+                message.textContent = "Mật khẩu phải có ít nhất 6 ký tự!";
+            } else if (error.code === "auth/invalid-email") {
+                message.textContent = "Địa chỉ email không hợp lệ!";
+            } else {
+                message.textContent = "Đăng ký thất bại: " + error.message;
+            }
+        }
     });
 }
 
 
 /* ===================================
-   XỬ LÝ ĐĂNG NHẬP
+   XỬ LÝ ĐĂNG NHẬP BẰNG FIREBASE
 =================================== */
 
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
-    loginForm.addEventListener("submit", function(event) {
+    loginForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
         const username = document.getElementById("loginUsername").value.trim();
         const password = document.getElementById("loginPassword").value;
         const message = document.getElementById("loginMessage");
 
-        // Kiểm tra tài khoản Admin
-        if (
-            username === adminAccount.username &&
-            password === adminAccount.password
-        ) {
-            localStorage.setItem("currentUser", JSON.stringify(adminAccount));
-            window.location.href = "admin.html";
+        if (!window.auth || !window.db) {
+            message.style.color = "red";
+            message.textContent = "Firebase chưa kết nối!";
             return;
         }
 
-        // Kiểm tra tài khoản nhân viên
-        const users = getUsers();
+        try {
+            message.style.color = "blue";
+            message.textContent = "Đang đăng nhập...";
 
-        const user = users.find(item =>
-            item.username === username &&
-            item.password === password
-        );
+            // Đăng nhập bằng Firebase Authentication
+            const result = await window.auth.signInWithEmailAndPassword(
+                username,
+                password
+            );
 
-        if (user && user.role === "employee") {
-            if (user.status !== "approved") {
+            const uid = result.user.uid;
+
+            // Lấy hồ sơ người dùng từ Firestore
+            const userDoc = await window.db.collection("users").doc(uid).get();
+
+            if (!userDoc.exists) {
+                await window.auth.signOut();
+
+                message.style.color = "red";
+                message.textContent = "Không tìm thấy hồ sơ tài khoản!";
+                return;
+            }
+
+            const user = userDoc.data();
+            // Đồng bộ thông tin đăng nhập với code cũ
+            localStorage.setItem("currentUser", JSON.stringify({
+                uid: uid,
+                name: user.name || "",
+                username: user.email,
+                email: user.email,
+                role: user.role,
+                status: user.status
+            }));
+
+            // Kiểm tra trạng thái tài khoản
+            if (user.status !== "active" && user.role !== "admin") {
+                await window.auth.signOut();
+
                 message.style.color = "red";
 
                 if (user.status === "rejected") {
                     message.textContent = "Tài khoản của bạn đã bị từ chối!";
                 } else {
-                    message.textContent = "Tài khoản đang chờ Admin phê duyệt!";
+                    message.textContent =
+                        "Tài khoản đang chờ Admin phê duyệt!";
                 }
 
                 return;
             }
-        }
 
-        if (user) {
-            localStorage.setItem("currentUser", JSON.stringify(user));
-            window.location.href = "employee.html";
-        } else {
+            // Chuyển trang theo quyền
+            if (user.role === "admin") {
+                window.location.href = "admin.html";
+            } else if (user.role === "employee") {
+                window.location.href = "employee.html";
+            } else {
+                await window.auth.signOut();
+
+                message.style.color = "red";
+                message.textContent = "Tài khoản không có quyền hợp lệ!";
+            }
+
+        } catch (error) {
+            console.error("Lỗi đăng nhập:", error);
+
             message.style.color = "red";
-            message.textContent = "Tên đăng nhập hoặc mật khẩu không đúng!";
+
+            if (
+                error.code === "auth/invalid-credential" ||
+                error.code === "auth/user-not-found" ||
+                error.code === "auth/wrong-password"
+            ) {
+                message.textContent =
+                    "Email hoặc mật khẩu không chính xác!";
+            } else {
+                message.textContent = "Đăng nhập thất bại: " + error.message;
+            }
         }
     });
 }
-
-
 /* ===================================
    NHÂN VIÊN - ĐĂNG KÝ LỊCH
 =================================== */
@@ -275,165 +361,184 @@ if (document.getElementById("employeeTableName")) {
         }
 
 
-        /* ===================================
-           XEM LỊCH CỦA NHÂN VIÊN KHÁC
-        =================================== */
 
-        function renderOtherSchedules() {
+/* ===================================
+   XEM LỊCH CỦA NHÂN VIÊN KHÁC
+=================================== */
 
-            const tbody = document.getElementById("otherScheduleBody");
+async function renderOtherSchedules() {
 
-            if (!tbody) return;
+    const tbody = document.getElementById("otherScheduleBody");
 
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
+    if (!tbody) return;
 
-            // Lọc lịch nhân viên khác trong tuần
-            const otherRequests = requests.filter(request =>
-                request.username !== currentUser.username &&
-                request.weekStart === weekInput.value
-            );
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="9">Đang tải lịch nhân viên...</td>
+        </tr>
+    `;
 
-            tbody.innerHTML = "";
+    try {
+        const snapshot = await window.db
+            .collection("shiftRequests")
+            .where("weekStart", "==", weekInput.value)
+            .get();
 
-            if (otherRequests.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="9">
-                            Chưa có nhân viên khác đăng ký lịch trong tuần này.
-                        </td>
-                    </tr>
-                `;
-                return;
+        const otherRequests = [];
+
+        snapshot.forEach(doc => {
+            const request = doc.data();
+
+            if (request.uid !== currentUser.uid) {
+                otherRequests.push(request);
             }
+        });
 
-            // Hiển thị từng nhân viên
-            otherRequests.forEach(request => {
+        tbody.innerHTML = "";
 
-                const row = document.createElement("tr");
-
-                const nameCell = document.createElement("td");
-
-                nameCell.textContent =
-                    request.name || request.username || "Nhân viên";
-
-                row.appendChild(nameCell);
-
-                // Hiển thị ca từ thứ 2 đến chủ nhật
-                days.forEach(dayName => {
-
-                    const cell = document.createElement("td");
-
-                    const shiftItem = (request.schedule || []).find(
-                        item => item.day === dayName
-                    );
-
-                    const shift = shiftItem ? shiftItem.shift : "";
-
-                    cell.textContent = shift || "—";
-
-                    if (shift) {
-                        cell.classList.add("shift-" + shift);
-                    }
-
-                    row.appendChild(cell);
-                });
-
-                // Trạng thái đăng ký
-                const statusCell = document.createElement("td");
-
-                statusCell.textContent =
-                    request.status || "Chờ duyệt";
-
-                row.appendChild(statusCell);
-
-                tbody.appendChild(row);
-            });
+        if (otherRequests.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9">
+                        Chưa có nhân viên khác đăng ký lịch trong tuần này.
+                    </td>
+                </tr>
+            `;
+            return;
         }
 
+        otherRequests.forEach(request => {
 
-        /* ===================================
-           HIỂN THỊ LỊCH THEO TUẦN
-        =================================== */
+            const row = document.createElement("tr");
 
-        function renderWeek() {
+            const nameCell = document.createElement("td");
+            nameCell.textContent =
+                request.name || request.username || "Nhân viên";
 
-            const monday = getMonday(
-                new Date(weekInput.value + "T00:00:00")
-            );
+            row.appendChild(nameCell);
 
-            // Cập nhật ngày thứ 2 vào ô chọn tuần
-            weekInput.value =
-                monday.getFullYear() + "-" +
-                String(monday.getMonth() + 1).padStart(2, "0") + "-" +
-                String(monday.getDate()).padStart(2, "0");
+            days.forEach(dayName => {
 
-            // Hiển thị ngày trên bảng đăng ký
-            for (let i = 0; i < 7; i++) {
+                const cell = document.createElement("td");
 
-                const date = new Date(monday);
+                const shiftItem = (request.schedule || []).find(
+                    item => item.day === dayName
+                );
 
-                date.setDate(monday.getDate() + i);
+                const shift = shiftItem ? shiftItem.shift : "";
 
-                document.getElementById("date" + i).textContent =
-                    days[i] + "\n" + formatDate(date);
-            }
+                cell.textContent = shift || "—";
 
-            // Xóa lựa chọn ca cũ
-            shiftSelects.forEach(select => {
-                select.value = "";
-                updateShiftColor(select);
-            });
-
-            document.getElementById("note").value = "";
-
-            // Lấy lịch đã lưu
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
-
-            // Tìm lịch của nhân viên hiện tại
-            const oldRequest = requests.find(item =>
-                item.username === currentUser.username &&
-                item.weekStart === weekInput.value
-            );
-
-            // Khôi phục lịch đã đăng ký
-            if (oldRequest) {
-
-                oldRequest.schedule.forEach((item, index) => {
-
-                    if (shiftSelects[index]) {
-                        shiftSelects[index].value = item.shift;
-                        updateShiftColor(shiftSelects[index]);
-                    }
-                });
-
-                document.getElementById("note").value =
-                    oldRequest.note || "";
-            }
-
-            // Cập nhật ngày trên bảng nhân viên khác
-            for (let i = 0; i < 7; i++) {
-
-                const otherDateHeader =
-                    document.getElementById("otherDate" + i);
-
-                if (otherDateHeader) {
-
-                    const date = new Date(monday);
-
-                    date.setDate(monday.getDate() + i);
-
-                    otherDateHeader.textContent =
-                        days[i] + "\n" + formatDate(date);
+                if (shift) {
+                    cell.classList.add("shift-" + shift);
                 }
-            }
 
-            // Cập nhật bảng lịch nhân viên khác
-            renderOtherSchedules();
+                row.appendChild(cell);
+            });
+
+            const statusCell = document.createElement("td");
+            statusCell.textContent = request.status || "Chờ duyệt";
+
+            row.appendChild(statusCell);
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error("Lỗi tải lịch nhân viên khác:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9">
+                    Không thể tải lịch nhân viên. Vui lòng thử lại.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+
+
+
+/* ===================================
+   HIỂN THỊ LỊCH THEO TUẦN
+=================================== */
+
+async function renderWeek() {
+
+    const monday = getMonday(
+        new Date(weekInput.value + "T00:00:00")
+    );
+
+    weekInput.value =
+        monday.getFullYear() + "-" +
+        String(monday.getMonth() + 1).padStart(2, "0") + "-" +
+        String(monday.getDate()).padStart(2, "0");
+
+    // Hiển thị ngày trên bảng đăng ký
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+
+        document.getElementById("date" + i).textContent =
+            days[i] + "\n" + formatDate(date);
+    }
+
+    // Xóa lựa chọn ca cũ
+    shiftSelects.forEach(select => {
+        select.value = "";
+        updateShiftColor(select);
+    });
+
+    document.getElementById("note").value = "";
+
+    // Hiển thị ngày trên bảng nhân viên khác
+    for (let i = 0; i < 7; i++) {
+        const otherDateHeader =
+            document.getElementById("otherDate" + i);
+
+        if (otherDateHeader) {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + i);
+
+            otherDateHeader.textContent =
+                days[i] + "\n" + formatDate(date);
         }
+    }
+
+    try {
+        // Lấy lịch của nhân viên hiện tại
+        const requestId = currentUser.uid + "_" + weekInput.value;
+
+        const doc = await window.db
+            .collection("shiftRequests")
+            .doc(requestId)
+            .get();
+
+        if (doc.exists) {
+            const oldRequest = doc.data();
+
+            (oldRequest.schedule || []).forEach(item => {
+                const index = days.indexOf(item.day);
+
+                if (index !== -1 && shiftSelects[index]) {
+                    shiftSelects[index].value = item.shift;
+                    updateShiftColor(shiftSelects[index]);
+                }
+            });
+
+            document.getElementById("note").value =
+                oldRequest.note || "";
+        }
+
+    } catch (error) {
+        console.error("Lỗi tải lịch cá nhân:", error);
+        alert("Không thể tải lịch đã đăng ký. Vui lòng thử lại!");
+    }
+
+    // Cập nhật bảng lịch nhân viên khác
+    await renderOtherSchedules();
+}
+
 
 
         // Khi thay đổi ca thì đổi màu ô
@@ -444,15 +549,15 @@ if (document.getElementById("employeeTableName")) {
         });
 
 
-        // Chọn tuần hiện tại
-        const monday = getMonday(new Date());
+        // Mặc định chọn thứ Hai của tuần tiếp theo
+        const nextMonday = getMonday(new Date());
+        nextMonday.setDate(nextMonday.getDate() + 7);
 
         weekInput.value =
-            monday.getFullYear() + "-" +
-            String(monday.getMonth() + 1).padStart(2, "0") + "-" +
-            String(monday.getDate()).padStart(2, "0");
-
-
+            nextMonday.getFullYear() + "-" +
+            String(nextMonday.getMonth() + 1).padStart(2, "0") + "-" +
+            String(nextMonday.getDate()).padStart(2, "0");
+        
         // Hiển thị lịch và sự kiện lần đầu
         renderWeek();
         renderEmployeeEvents();
@@ -475,95 +580,127 @@ if (document.getElementById("employeeTableName")) {
         });
 
 
-        /* ===================================
-           GỬI ĐĂNG KÝ LỊCH
-        =================================== */
 
-        window.submitSchedule = function() {
 
-            const schedule = [];
+/* ===================================
+   GỬI ĐĂNG KÝ LỊCH - FIRESTORE
+   TỰ ĐỘNG KHÓA THỨ SÁU 23:59
+=================================== */
 
-            // Lấy ca của 7 ngày
-            shiftSelects.forEach((select, index) => {
+window.submitSchedule = async function() {
 
-                const date = new Date(
-                    weekInput.value + "T00:00:00"
-                );
+    const message = document.getElementById("scheduleMessage");
 
-                date.setDate(date.getDate() + index);
+    try {
 
-                schedule.push({
-                    day: days[index],
-                    date: formatDate(date),
-                    shift: select.value
-                });
+        // Kiểm tra tài khoản đăng nhập
+        if (!currentUser || !currentUser.uid) {
+            alert("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại!");
+            return;
+        }
+
+        if (!weekInput.value) {
+            message.textContent = "Vui lòng chọn tuần đăng ký!";
+            message.style.color = "red";
+            return;
+        }
+
+        // Tính thời điểm khóa:
+        // Thứ Hai của tuần đăng ký trừ 3 ngày = thứ Sáu tuần trước
+        
+        // Đọc trạng thái khóa/mở từ Firestore
+        const settingsDoc = await window.db
+            .collection("registrationSettings")
+            .doc(weekInput.value)
+            .get();
+
+        const settings = settingsDoc.exists ? settingsDoc.data() : {};
+        const override = settings.manualOverride || "auto";
+
+        // Tính hạn đăng ký: thứ Sáu tuần trước, 23:59
+        const deadline = new Date(
+            weekInput.value + "T00:00:00"
+        );
+
+        deadline.setDate(deadline.getDate() - 3);
+        deadline.setHours(23, 59, 59, 999);
+
+        const isLocked =
+            override === "locked" ||
+            (override !== "unlocked" && new Date() > deadline);
+
+        if (isLocked) {
+            message.textContent =
+                "Đã khóa đăng ký! Admin đã khóa hoặc đã hết hạn đăng ký.";
+
+            message.style.color = "red";
+            return;
+        }
+
+
+        const schedule = [];
+
+        // Lấy ca của 7 ngày
+        shiftSelects.forEach((select, index) => {
+
+            const date = new Date(
+                weekInput.value + "T00:00:00"
+            );
+
+            date.setDate(date.getDate() + index);
+
+            schedule.push({
+                day: days[index],
+                date: formatDate(date),
+                shift: select.value
             });
+        });
 
-            // Kiểm tra đã chọn đủ 7 ngày
-            if (schedule.some(item => item.shift === "")) {
-
-                const message =
-                    document.getElementById("scheduleMessage");
-
-                message.textContent =
-                    "Bạn cần chọn ca làm cho đủ 7 ngày!";
-
-                message.style.color = "red";
-
-                return;
-            }
-
-            // Lấy dữ liệu đăng ký cũ
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
-
-            // Tìm đăng ký của nhân viên trong tuần
-            const existingIndex = requests.findIndex(item =>
-                item.username === currentUser.username &&
-                item.weekStart === weekInput.value
-            );
-
-            // Tạo dữ liệu đăng ký mới
-            const newRequest = {
-                name: currentUser.name,
-                username: currentUser.username,
-                weekStart: weekInput.value,
-                schedule: schedule,
-                note: document.getElementById("note").value,
-                status: "Chờ duyệt"
-            };
-
-            if (existingIndex !== -1) {
-
-                // Cập nhật đăng ký cũ
-                newRequest.status = "Chờ duyệt";
-                requests[existingIndex] = newRequest;
-
-            } else {
-
-                // Tạo đăng ký mới
-                requests.push(newRequest);
-            }
-
-            // Lưu vào LocalStorage
-            localStorage.setItem(
-                "shiftRequests",
-                JSON.stringify(requests)
-            );
-
-            // Thông báo thành công
-            const message =
-                document.getElementById("scheduleMessage");
+        // Kiểm tra đã chọn đủ 7 ngày
+        if (schedule.some(item => item.shift === "")) {
 
             message.textContent =
-                "Đăng ký lịch thành công! Vui lòng chờ Admin duyệt.";
+                "Bạn cần chọn ca làm cho đủ 7 ngày!";
 
-            message.style.color = "green";
+            message.style.color = "red";
+            return;
+        }
 
-            // Cập nhật bảng nhân viên khác
-            renderOtherSchedules();
+        // Tạo dữ liệu đăng ký
+        const newRequest = {
+            uid: currentUser.uid,
+            name: currentUser.name || "",
+            username: currentUser.email || currentUser.username || "",
+            weekStart: weekInput.value,
+            schedule: schedule,
+            note: document.getElementById("note").value,
+            status: "Chờ duyệt",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
+
+        // Mỗi nhân viên chỉ có một đăng ký cho mỗi tuần
+        const requestId = currentUser.uid + "_" + weekInput.value;
+
+        await window.db
+            .collection("shiftRequests")
+            .doc(requestId)
+            .set(newRequest);
+
+        message.textContent =
+            "Đăng ký lịch thành công! Vui lòng chờ Admin duyệt.";
+
+        message.style.color = "green";
+
+    } catch (error) {
+
+        console.error("Lỗi gửi đăng ký lịch:", error);
+
+        message.textContent =
+            "Không thể gửi đăng ký lịch. Vui lòng thử lại!";
+
+        message.style.color = "red";
+    }
+};
 
     }
 }
@@ -591,36 +728,65 @@ if (document.getElementById("adminScheduleBody")) {
         =================================== */
 
         window.switchAdminMenu = function(menu) {
+        
+    const schedulePanel = document.getElementById("schedulePanel");
+    const accountPanel = document.getElementById("accountPanel");
+    const eventsPanel = document.getElementById("eventsPanel");
+    const exportPanel = document.getElementById("exportPanel");
 
-            const schedulePanel = document.getElementById("schedulePanel");
-            const accountPanel = document.getElementById("accountPanel");
+    const scheduleMenu = document.getElementById("scheduleMenu");
+    const accountMenu = document.getElementById("accountMenu");
+    const eventMenu = document.getElementById("eventMenu");
+    const exportMenu = document.getElementById("exportMenu");
 
-            const scheduleMenu = document.getElementById("scheduleMenu");
-            const accountMenu = document.getElementById("accountMenu");
+    // Ẩn tất cả khu vực
+    schedulePanel.style.display = "none";
+    accountPanel.style.display = "none";
+    eventsPanel.style.display = "none";
+    exportPanel.style.display = "none";
 
-            if (menu === "schedule") {
+    // Bỏ trạng thái active của tất cả menu
+    scheduleMenu.classList.remove("active");
+    accountMenu.classList.remove("active");
+    eventMenu.classList.remove("active");
+    exportMenu.classList.remove("active");
 
-                schedulePanel.style.display = "block";
-                accountPanel.style.display = "none";
+    // Hiển thị khu vực được chọn
+    if (menu === "schedule") {
 
-                scheduleMenu.classList.add("active");
-                accountMenu.classList.remove("active");
+        schedulePanel.style.display = "block";
+        scheduleMenu.classList.add("active");
 
-                renderAdminRequests();
+        renderAdminRequests();
 
-            } else if (menu === "accounts") {
+    } else if (menu === "accounts") {
 
-                schedulePanel.style.display = "none";
-                accountPanel.style.display = "block";
+        accountPanel.style.display = "block";
+        accountMenu.classList.add("active");
 
-                scheduleMenu.classList.remove("active");
-                accountMenu.classList.add("active");
+        renderAccountRequests();
 
-                renderAccountRequests();
-            }
-        };
+    } else if (menu === "events") {
 
+    eventsPanel.style.display = "block";
+    eventMenu.classList.add("active");
 
+    renderWorkEventsAdmin();
+
+    } else if (menu === "export") {
+
+    exportPanel.style.display = "block";
+    exportMenu.classList.add("active");
+
+    // Lấy tuần đang được Admin chọn
+    const exportWeek = document.getElementById("exportWeek");
+
+    if (exportWeek && adminWeek) {
+        exportWeek.value = adminWeek.value;
+    }
+    }
+};
+       
         const adminWeek = document.getElementById("adminWeek");
 
 
@@ -810,362 +976,1113 @@ if (document.getElementById("adminScheduleBody")) {
 
         // Hiển thị sự kiện lần đầu
         renderWorkEventsAdmin();
+//============================================
+// Xuất ảnh lịch làm việc
+//============================================
+        
+window.exportAdminScheduleImage = async function() {
+    const message = document.getElementById("exportMessage");
+    const weekInput = document.getElementById("exportWeek");
 
+    try {
+        if (!weekInput || !weekInput.value) {
+            if (message) {
+                message.style.color = "red";
+                message.textContent = "Vui lòng chọn tuần cần xuất!";
+            }
+            return;
+        }
 
-        /* ===================================
-           HIỂN THỊ DANH SÁCH ĐĂNG KÝ
-        =================================== */
+        // Chuẩn hóa ngày được chọn về thứ 2 đầu tuần
+        const monday = getAdminMonday(
+            new Date(weekInput.value + "T00:00:00")
+        );
 
-        window.renderAdminRequests = function() {
+        const toISODate = date => {
+            return date.getFullYear() + "-" +
+                String(date.getMonth() + 1).padStart(2, "0") + "-" +
+                String(date.getDate()).padStart(2, "0");
+        };
 
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
+        const selectedWeek = toISODate(monday);
 
-            const selectedWeek = adminWeek.value;
+        const dayNames = [
+            "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5",
+            "Thứ 6", "Thứ 7", "Chủ nhật"
+        ];
 
-            const tbody =
-                document.getElementById("adminScheduleBody");
+        const weekDays = dayNames.map((name, index) => {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + index);
 
-            tbody.innerHTML = "";
+            return {
+                name,
+                date,
+                iso: toISODate(date),
+                displayDate: String(date.getDate()).padStart(2, "0") +
+                    "/" + String(date.getMonth() + 1).padStart(2, "0")
+            };
+        });
 
-            // Lọc lịch theo tuần
-            const weeklyRequests = requests
-                .map((request, index) => ({
-                    request,
-                    index
-                }))
-                .filter(item =>
-                    item.request.weekStart === selectedWeek
-                );
+        // Lấy lịch đăng ký trong tuần
+        const snapshot = await window.db
+            .collection("shiftRequests")
+            .where("weekStart", "==", selectedWeek)
+            .get();
 
-            // Thống kê tổng số đăng ký
-            document.getElementById("totalRequests").textContent =
-                weeklyRequests.length;
+        const weeklyRequests = [];
 
-            // Thống kê chờ duyệt
-            document.getElementById("pendingRequests").textContent =
-                weeklyRequests.filter(item =>
-                    item.request.status === "Chờ duyệt"
-                ).length;
+        snapshot.forEach(doc => {
+            weeklyRequests.push(doc.data());
+        });
+        // Lấy danh sách Promotion / sự kiện
+        const events = getWorkEvents();
 
-            // Thống kê đã duyệt
-            document.getElementById("approvedRequests").textContent =
-                weeklyRequests.filter(item =>
-                    item.request.status === "Đã duyệt"
-                ).length;
+        // Tạo Canvas
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
 
-            // Nếu chưa có đăng ký
-            if (weeklyRequests.length === 0) {
+        // CHỈ CÒN CỘT NHÂN VIÊN VÀ 7 NGÀY
+        const widths = {
+            name: 360,
+            day: 330
+        };
 
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="12">
-                            Chưa có nhân viên đăng ký lịch tuần này.
-                        </td>
-                    </tr>
-                `;
+        const tableWidth = widths.name + widths.day * 7;
 
-                return;
+        const margin = 90;
+        const titleHeight = 190;
+        const headerHeight = 190;
+        const rowHeight = 125;
+
+        // Chiều cao dành cho Promotion
+        const eventLineHeight = 90;
+
+        const maxEventsPerDay = Math.max(
+            0,
+            ...weekDays.map(day =>
+                events.filter(event => event.date === day.iso).length
+            )
+        );
+
+        const extraEventHeight = maxEventsPerDay > 0
+            ? maxEventsPerDay * eventLineHeight + 20
+            : 0;
+
+        const actualHeaderHeight = headerHeight + extraEventHeight;
+
+        const legendHeight = 125;
+        const footerHeight = 90;
+
+        canvas.width = tableWidth + margin * 2;
+
+        canvas.height = titleHeight + actualHeaderHeight +
+            Math.max(weeklyRequests.length, 1) * rowHeight +
+            legendHeight + footerHeight + margin * 2;
+
+        // Nền trắng
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Hàm vẽ chữ tự xuống dòng
+        function drawWrappedText(text, x, y, maxWidth, lineHeight, maxLines) {
+            const words = String(text ?? "").split(/\s+/);
+            let line = "";
+            let lineCount = 0;
+
+            for (let i = 0; i < words.length; i++) {
+                const testLine = line ? line + " " + words[i] : words[i];
+
+                if (ctx.measureText(testLine).width > maxWidth && line) {
+                    ctx.fillText(line, x, y + lineCount * lineHeight);
+                    lineCount++;
+                    line = words[i];
+
+                    if (maxLines && lineCount >= maxLines) {
+                        line = "";
+                        break;
+                    }
+                } else {
+                    line = testLine;
+                }
             }
 
-            // Hiển thị từng nhân viên
-            weeklyRequests.forEach((item, index) => {
+            if (line && (!maxLines || lineCount < maxLines)) {
+                ctx.fillText(line, x, y + lineCount * lineHeight);
+            }
+        }
 
-                const request = item.request;
-                const originalIndex = item.index;
+        // Tiêu đề ảnh
+        let y = margin;
 
-                const row = document.createElement("tr");
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#172554";
+        ctx.font = "bold 64px Arial";
 
-                // Tạo các ô ca làm
-                const shiftCells = request.schedule.map((day, dayIndex) => `
-                    <td>
-                        <select
-                            id="admin-shift-${originalIndex}-${dayIndex}"
-                            class="admin-shift-select shift-${day.shift}"
-                            onchange="this.className='admin-shift-select shift-' + this.value">
+        ctx.fillText(
+            "DREAMGAME PARTIME",
+            canvas.width / 2,
+            y + 65
+        );
 
-                            <option value="OFF" ${day.shift === "OFF" ? "selected" : ""}>OFF</option>
-                            <option value="ALL" ${day.shift === "ALL" ? "selected" : ""}>ALL</option>
-                            <option value="S5" ${day.shift === "S5" ? "selected" : ""}>S5</option>
-                            <option value="C13" ${day.shift === "C13" ? "selected" : ""}>C13</option>
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 34px Arial";
 
-                        </select>
+        ctx.fillText(
+            "LỊCH LÀM VIỆC TUẦN " +
+            weekDays[0].displayDate + " - " +
+            weekDays[6].displayDate,
+            canvas.width / 2,
+            y + 125
+        );
+
+        y += titleHeight;
+
+        // Tạo các cột: NHÂN VIÊN + 7 NGÀY
+        const columns = [
+            {
+                title: "NHÂN VIÊN",
+                width: widths.name
+            },
+            ...weekDays.map(day => ({
+                title: day.name + "\n" + day.displayDate,
+                width: widths.day,
+                day
+            }))
+        ];
+
+        let x = margin;
+
+        columns.forEach(column => {
+            ctx.fillStyle = "#1e3a8a";
+            ctx.fillRect(x, y, column.width, actualHeaderHeight);
+
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, column.width, actualHeaderHeight);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.font = "bold 27px Arial";
+
+            const titleLines = column.title.split("\n");
+
+            titleLines.forEach((line, index) => {
+                ctx.fillText(
+                    line,
+                    x + column.width / 2,
+                    y + 48 + index * 42
+                );
+            });
+
+            // HIỂN THỊ PROMOTION BÊN DƯỚI NGÀY
+            if (column.day) {
+                const dayEvents = events.filter(event =>
+                    event.date === column.day.iso
+                );
+
+                dayEvents.forEach((event, index) => {
+                    const eventY = y + 125 + index * eventLineHeight;
+
+                    // Tiêu đề sự kiện - chữ lớn, căn giữa
+                    ctx.textAlign = "center";
+                    ctx.font = "bold 40px Arial";
+                    ctx.fillStyle = "#fef08a";
+
+                    drawWrappedText(
+                        event.title || "Sự kiện",
+                        x + column.width / 2,
+                        eventY + 15,
+                        column.width - 28,
+                        45,
+                        2
+                    );
+
+                    // Nội dung sự kiện - căn giữa
+                    ctx.textAlign = "center";
+                    ctx.font = "22px Arial";
+                    ctx.fillStyle = "#ffffff";
+
+                    drawWrappedText(
+                        event.description || "",
+                        x + column.width / 2,
+                        eventY + 105,
+                        column.width - 28,
+                        28,
+                        2
+                    );
+                });
+            }
+
+            x += column.width;
+        });
+
+        y += actualHeaderHeight;
+
+        // Màu ca làm
+        const shiftColors = {
+            OFF: "#fee2e2",
+            ALL: "#dcfce7",
+            S5: "#dbeafe",
+            C13: "#ffedd5"
+        };
+
+        // Nếu chưa có nhân viên đăng ký
+        if (weeklyRequests.length === 0) {
+            ctx.fillStyle = "#475569";
+            ctx.font = "28px Arial";
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                "Chưa có nhân viên đăng ký lịch trong tuần này.",
+                canvas.width / 2,
+                y + 75
+            );
+
+            y += rowHeight;
+
+        } else {
+
+            // Vẽ từng nhân viên
+            weeklyRequests.forEach((request, rowIndex) => {
+                let cellX = margin;
+                const rowY = y;
+
+                ctx.fillStyle = rowIndex % 2 === 0
+                    ? "#f8fafc"
+                    : "#eef2ff";
+
+                ctx.fillRect(margin, rowY, tableWidth, rowHeight);
+
+                // Tên nhân viên
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 2;
+
+                ctx.strokeRect(
+                    cellX,
+                    rowY,
+                    widths.name,
+                    rowHeight
+                );
+
+                ctx.fillStyle = "#0f172a";
+                ctx.textAlign = "left";
+                ctx.font = "bold 25px Arial";
+
+                drawWrappedText(
+                    request.name || request.username || "Nhân viên",
+                    cellX + 18,
+                    rowY + 52,
+                    widths.name - 36,
+                    32,
+                    2
+                );
+
+                cellX += widths.name;
+
+                // Ca làm từ thứ 2 đến chủ nhật
+                weekDays.forEach((day, dayIndex) => {
+                    const scheduleItem = (request.schedule || []).find(
+                        item => item.day === day.name
+                    ) || (request.schedule || [])[dayIndex];
+
+                    const shift = scheduleItem?.shift || "—";
+
+                    ctx.fillStyle = shiftColors[shift] || "#ffffff";
+
+                    ctx.fillRect(
+                        cellX,
+                        rowY,
+                        widths.day,
+                        rowHeight
+                    );
+
+                    ctx.strokeStyle = "#cbd5e1";
+
+                    ctx.strokeRect(
+                        cellX,
+                        rowY,
+                        widths.day,
+                        rowHeight
+                    );
+
+                    ctx.fillStyle = "#0f172a";
+                    ctx.textAlign = "center";
+                    ctx.font = "bold 30px Arial";
+
+                    ctx.fillText(
+                        shift,
+                        cellX + widths.day / 2,
+                        rowY + 73
+                    );
+
+                    cellX += widths.day;
+                });
+
+                y += rowHeight;
+            });
+        }
+
+        // Chú thích ca làm
+        y += 35;
+
+        ctx.textAlign = "left";
+        ctx.font = "bold 24px Arial";
+        ctx.fillStyle = "#0f172a";
+
+        ctx.fillText("CHÚ THÍCH:", margin, y + 28);
+
+        const legends = [
+            { text: "OFF - Nghỉ", color: shiftColors.OFF },
+            { text: "ALL - 8 tiếng", color: shiftColors.ALL },
+            { text: "S5 - 08h đến 16h", color: shiftColors.S5 },
+            { text: "C13 - 15h đến 23h", color: shiftColors.C13 }
+        ];
+
+        let legendX = margin + 180;
+
+        legends.forEach(legend => {
+            ctx.fillStyle = legend.color;
+            ctx.fillRect(legendX, y, 36, 36);
+
+            ctx.strokeStyle = "#94a3b8";
+            ctx.strokeRect(legendX, y, 36, 36);
+
+            ctx.fillStyle = "#334155";
+            ctx.font = "21px Arial";
+
+            ctx.fillText(
+                legend.text,
+                legendX + 48,
+                y + 27
+            );
+
+            legendX += 420;
+        });
+
+        // Chân ảnh
+        ctx.fillStyle = "#64748b";
+        ctx.font = "18px Arial";
+        ctx.textAlign = "right";
+
+        ctx.fillText(
+            "DREAMGAME PARTIME",
+            canvas.width - margin,
+            canvas.height - 35
+        );
+
+        // Xuất ảnh PNG
+        const imageURL = canvas.toDataURL("image/png");
+
+        const downloadLink = document.createElement("a");
+
+        downloadLink.href = imageURL;
+        downloadLink.download =
+            "lich-lam-viec-" + selectedWeek + ".png";
+
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+
+        if (message) {
+            message.style.color = "green";
+            message.textContent =
+                "Đã tạo ảnh PNG lịch làm việc thành công!";
+        }
+
+    } catch (error) {
+        console.error("Lỗi xuất ảnh lịch làm việc:", error);
+
+        if (message) {
+            message.style.color = "red";
+            message.textContent =
+                "Không thể xuất ảnh. Vui lòng mở Console (F12) để xem lỗi.";
+        }
+    }
+};
+
+
+ /* ===================================
+           HIỂN THỊ DANH SÁCH ĐĂNG KÝ
+=================================== */
+
+/* ===================================
+   HIỂN THỊ DANH SÁCH ĐĂNG KÝ
+   LẤY DỮ LIỆU TỪ FIRESTORE
+=================================== */
+
+// Lưu danh sách lịch đăng ký lấy từ Firebase
+window.adminRequests = [];
+
+window.renderAdminRequests = async function() {
+
+    const tbody = document.getElementById("adminScheduleBody");
+
+    if (!tbody) return;
+
+    const selectedWeek = adminWeek.value;
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="12">Đang tải lịch đăng ký...</td>
+        </tr>
+    `;
+
+    try {
+
+        // Lấy lịch đăng ký theo tuần từ Firestore
+        const snapshot = await window.db
+            .collection("shiftRequests")
+            .where("weekStart", "==", selectedWeek)
+            .get();
+
+        window.adminRequests = snapshot.docs.map(doc => ({
+            docId: doc.id,
+            ...doc.data()
+        }));
+
+        const weeklyRequests = window.adminRequests;
+
+        tbody.innerHTML = "";
+
+        // Thống kê tổng số đăng ký
+        document.getElementById("totalRequests").textContent =
+            weeklyRequests.length;
+
+        // Thống kê chờ duyệt
+        document.getElementById("pendingRequests").textContent =
+            weeklyRequests.filter(item =>
+                item.status === "Chờ duyệt"
+            ).length;
+
+        // Thống kê đã duyệt
+        document.getElementById("approvedRequests").textContent =
+            weeklyRequests.filter(item =>
+                item.status === "Đã duyệt"
+            ).length;
+
+        // Nếu chưa có đăng ký
+        if (weeklyRequests.length === 0) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="12">
+                        Chưa có nhân viên đăng ký lịch tuần này.
                     </td>
-                `).join("");
+                </tr>
+            `;
 
-                // Xác định màu trạng thái
-                const statusClass =
-                    request.status === "Đã duyệt"
-                        ? "status-approved"
-                        : request.status === "Từ chối"
-                        ? "status-rejected"
-                        : "status-pending";
+            return;
+        }
 
-                // Nút thao tác
-                let actionButtons = "";
+        // Hiển thị từng nhân viên
+        weeklyRequests.forEach((request, index) => {
 
-                if (request.status === "Chờ duyệt") {
+            const row = document.createElement("tr");
 
-                    actionButtons = `
-                        <button class="approve-btn"
-                            onclick="updateRequestStatus(${originalIndex}, 'Đã duyệt')">
-                            Duyệt
-                        </button>
+            const docId = request.docId;
 
-                        <button class="reject-btn"
-                            onclick="updateRequestStatus(${originalIndex}, 'Từ chối')">
-                            Từ chối
-                        </button>
-                    `;
+            // Tạo các ô ca làm
+            const shiftCells = (request.schedule || []).map((day, dayIndex) => `
+                <td>
+                    <select
+                        id="admin-shift-${docId}-${dayIndex}"
+                        class="admin-shift-select shift-${day.shift}"
+                        onchange="this.className='admin-shift-select shift-' + this.value">
 
-                } else {
+                        <option value="OFF" ${day.shift === "OFF" ? "selected" : ""}>OFF</option>
+                        <option value="ALL" ${day.shift === "ALL" ? "selected" : ""}>ALL</option>
+                        <option value="S5" ${day.shift === "S5" ? "selected" : ""}>S5</option>
+                        <option value="C13" ${day.shift === "C13" ? "selected" : ""}>C13</option>
 
-                    actionButtons = `
-                        <button onclick="updateRequestStatus(${originalIndex}, 'Chờ duyệt')">
-                            Mở lại
-                        </button>
-                    `;
-                }
+                    </select>
+                </td>
+            `).join("");
 
-                // Nút lưu chỉnh sửa ca
-                actionButtons += `
+            // Xác định màu trạng thái
+            const statusClass =
+                request.status === "Đã duyệt"
+                    ? "status-approved"
+                    : request.status === "Từ chối"
+                    ? "status-rejected"
+                    : "status-pending";
+
+            // Nút thao tác
+            let actionButtons = "";
+
+            if (request.status === "Chờ duyệt") {
+
+                actionButtons = `
                     <button class="approve-btn"
-                        onclick="updateAdminSchedule(${originalIndex})">
-                        Lưu chỉnh sửa
+                        onclick="updateRequestStatus('${docId}', 'Đã duyệt')">
+                        Duyệt
+                    </button>
+
+                    <button class="reject-btn"
+                        onclick="updateRequestStatus('${docId}', 'Từ chối')">
+                        Từ chối
                     </button>
                 `;
 
-                // Ghép nội dung hàng
-                row.innerHTML = `
-                    <td>${index + 1}</td>
-                    <td>${request.name}</td>
-                    ${shiftCells}
-                    <td>${request.note || "Không có"}</td>
-                    <td class="${statusClass}">${request.status}</td>
-                    <td>${actionButtons}</td>
-                `;
+            } else {
 
-                tbody.appendChild(row);
+                actionButtons = `
+                    <button onclick="updateRequestStatus('${docId}', 'Chờ duyệt')">
+                        Mở lại
+                    </button>
+                `;
+            }
+
+            // Nút lưu chỉnh sửa ca
+            actionButtons += `
+                <button class="approve-btn"
+                    onclick="updateAdminSchedule('${docId}')">
+                    Lưu chỉnh sửa
+                </button>
+            `;
+
+            // Ghép nội dung hàng
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td></td>
+                ${shiftCells}
+                <td></td>
+                <td class="${statusClass}"></td>
+                <td>${actionButtons}</td>
+            `;
+
+            // Hiển thị thông tin an toàn
+            row.children[1].textContent = request.name || "";
+            row.children[9].textContent = request.note || "Không có";
+            row.children[10].textContent = request.status || "Chờ duyệt";
+
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+
+        console.error("Lỗi tải lịch đăng ký:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="12">
+                    Không thể tải danh sách lịch đăng ký.
+                </td>
+            </tr>
+        `;
+    }
+};
+
+
+/* ===================================
+   DUYỆT HOẶC TỪ CHỐI ĐĂNG KÝ
+   CẬP NHẬT FIRESTORE
+=================================== */
+
+window.updateRequestStatus = async function(docId, status) {
+
+    try {
+
+        await window.db
+            .collection("shiftRequests")
+            .doc(docId)
+            .update({
+                status: status,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-        };
+
+        alert("Đã cập nhật trạng thái đăng ký!");
+
+        await renderAdminRequests();
+
+    } catch (error) {
+
+        console.error("Lỗi cập nhật trạng thái:", error);
+
+        alert("Không thể cập nhật trạng thái đăng ký!");
+    }
+};
 
 
-        /* ===================================
-           DUYỆT HOẶC TỪ CHỐI ĐĂNG KÝ
-        =================================== */
+/* ===================================
+   ADMIN CHỈNH SỬA CA LÀM
+   LƯU LÊN FIRESTORE
+=================================== */
 
-        window.updateRequestStatus = function(index, status) {
+window.updateAdminSchedule = async function(docId) {
 
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
+    const request = window.adminRequests.find(
+        item => item.docId === docId
+    );
 
-            if (!requests[index]) {
-                alert("Không tìm thấy đăng ký!");
-                return;
-            }
+    if (!request) {
+        alert("Không tìm thấy lịch đăng ký!");
+        return;
+    }
 
-            requests[index].status = status;
+    try {
 
-            localStorage.setItem(
-                "shiftRequests",
-                JSON.stringify(requests)
+        // Lấy lại lịch hiện tại
+        const updatedSchedule = [...request.schedule];
+
+        // Cập nhật ca làm của 7 ngày
+        for (let i = 0; i < 7; i++) {
+
+            const select = document.getElementById(
+                `admin-shift-${docId}-${i}`
             );
 
-            renderAdminRequests();
-        };
+            if (!select) continue;
 
+            updatedSchedule[i] = {
+                ...updatedSchedule[i],
+                shift: select.value
+            };
+        }
 
-        /* ===================================
-           ADMIN CHỈNH SỬA CA LÀM
-        =================================== */
-
-        window.updateAdminSchedule = function(index) {
-
-            const requests = JSON.parse(
-                localStorage.getItem("shiftRequests")
-            ) || [];
-
-            if (!requests[index]) {
-                alert("Không tìm thấy lịch đăng ký!");
-                return;
-            }
-
-            // Cập nhật ca làm của 7 ngày
-            for (let i = 0; i < 7; i++) {
-
-                const select = document.getElementById(
-                    `admin-shift-${index}-${i}`
-                );
-
-                if (!select) continue;
-
-                requests[index].schedule[i].shift = select.value;
-            }
-
-            // Lưu dữ liệu mới
-            localStorage.setItem(
-                "shiftRequests",
-                JSON.stringify(requests)
-            );
-
-            alert("Đã cập nhật lịch làm của nhân viên!");
-
-            renderAdminRequests();
-        };
-
-
-        /* ===================================
-           QUẢN LÝ TÀI KHOẢN NHÂN VIÊN
-        =================================== */
-
-        // Hiển thị danh sách tài khoản
-        window.renderAccountRequests = function() {
-
-            const users = getUsers();
-
-            const tbody = document.getElementById("accountRequestBody");
-
-            if (!tbody) return;
-
-            tbody.innerHTML = "";
-
-            if (users.length === 0) {
-
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="6">Chưa có tài khoản nhân viên.</td>
-                    </tr>
-                `;
-
-                return;
-            }
-
-            users.forEach((user, index) => {
-
-                const row = document.createElement("tr");
-
-                const status = user.status || "pending";
-
-                const statusText =
-                    status === "approved" ? "Đã duyệt" :
-                    status === "rejected" ? "Từ chối" :
-                    "Chờ duyệt";
-
-                const actionCell = document.createElement("td");
-
-                if (status === "pending") {
-
-                    actionCell.innerHTML = `
-                        <button class="approve-btn"
-                            onclick="updateAccountStatus(${index}, 'approved')">
-                            Duyệt
-                        </button>
-
-                        <button class="reject-btn"
-                            onclick="updateAccountStatus(${index}, 'rejected')">
-                            Từ chối
-                        </button>
-                    `;
-
-                } else {
-
-                    actionCell.innerHTML = `
-                        <button onclick="updateAccountStatus(${index}, 'pending')">
-                            Mở lại
-                        </button>
-
-                        <button class="delete-btn"
-                            onclick="deleteEmployee(${index})">
-                            Xóa tài khoản
-                        </button>
-                    `;
-                }
-
-                row.innerHTML = `
-                    <td>${index + 1}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td>${statusText}</td>
-                `;
-
-                row.children[1].textContent = user.name || "";
-                row.children[2].textContent = user.phone || "";
-                row.children[3].textContent = user.username || "";
-
-                row.appendChild(actionCell);
-
-                tbody.appendChild(row);
+        // Lưu lịch mới lên Firestore
+        await window.db
+            .collection("shiftRequests")
+            .doc(docId)
+            .update({
+                schedule: updatedSchedule,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-        };
+
+        alert("Đã cập nhật lịch làm của nhân viên!");
+
+        await renderAdminRequests();
+
+    } catch (error) {
+
+        console.error("Lỗi chỉnh sửa lịch:", error);
+
+        alert("Không thể lưu chỉnh sửa lịch!");
+    }
+};
 
 
-        // Cập nhật trạng thái tài khoản
-        window.updateAccountStatus = function(index, status) {
 
-            const users = getUsers();
 
-            if (!users[index]) {
-                alert("Không tìm thấy tài khoản!");
-                return;
+/* ===================================
+   QUẢN LÝ TÀI KHOẢN NHÂN VIÊN
+=================================== */
+
+// Lưu danh sách nhân viên lấy từ Firebase
+window.accountUsers = [];
+
+// Hiển thị danh sách tài khoản
+window.renderAccountRequests = async function() {
+
+    const tbody = document.getElementById("accountRequestBody");
+
+    if (!tbody) return;
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="6">Đang tải danh sách nhân viên...</td>
+        </tr>
+    `;
+
+    try {
+
+        const snapshot = await window.db
+            .collection("users")
+            .where("role", "==", "employee")
+            .get();
+
+        window.accountUsers = snapshot.docs.map(doc => ({
+            uid: doc.id,
+            ...doc.data()
+        }));
+
+        tbody.innerHTML = "";
+
+        if (window.accountUsers.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6">Chưa có tài khoản nhân viên.</td>
+                </tr>
+            `;
+            return;
+        }
+
+        window.accountUsers.forEach((user, index) => {
+
+            const row = document.createElement("tr");
+
+            const status = user.status || "pending";
+
+            const statusText =
+                status === "active" || status === "approved" ? "Đã duyệt" :
+                status === "rejected" ? "Từ chối" :
+                "Chờ duyệt";
+
+            const actionCell = document.createElement("td");
+
+            if (status === "pending") {
+
+                actionCell.innerHTML = `
+                    <button class="approve-btn"
+                        onclick="updateAccountStatus(${index}, 'active')">
+                        Duyệt
+                    </button>
+
+                    <button class="reject-btn"
+                        onclick="updateAccountStatus(${index}, 'rejected')">
+                        Từ chối
+                    </button>
+                `;
+
+            } else {
+
+                actionCell.innerHTML = `
+                    <button onclick="updateAccountStatus(${index}, 'pending')">
+                        Mở lại
+                    </button>
+
+                    <button class="delete-btn"
+                        onclick="deleteEmployee(${index})">
+                        Xóa tài khoản
+                    </button>
+                `;
             }
 
-            users[index].status = status;
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>${statusText}</td>
+            `;
 
-            localStorage.setItem("users", JSON.stringify(users));
+            row.children[1].textContent = user.name || "";
+            row.children[2].textContent = user.phone || "";
+            row.children[3].textContent = user.email || "";
 
-            renderAccountRequests();
-        };
+            row.appendChild(actionCell);
+            tbody.appendChild(row);
+        });
 
+    } catch (error) {
 
-        // Xóa tài khoản nhân viên
-        window.deleteEmployee = function(index) {
+        console.error("Lỗi tải danh sách nhân viên:", error);
 
-            const users = getUsers();
-
-            if (!users[index]) {
-                alert("Không tìm thấy tài khoản nhân viên!");
-                return;
-            }
-
-            const employeeName = users[index].name;
-
-            const confirmDelete = confirm(
-                `Bạn có chắc chắn muốn xóa tài khoản của ${employeeName} không?`
-            );
-
-            if (!confirmDelete) return;
-
-            users.splice(index, 1);
-
-            localStorage.setItem("users", JSON.stringify(users));
-
-            alert("Đã xóa tài khoản nhân viên!");
-
-            renderAccountRequests();
-        };
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6">Không thể tải danh sách nhân viên.</td>
+            </tr>
+        `;
+    }
+};
 
 
-        // Hiển thị dữ liệu lần đầu
-        renderAdminRequests();
-        renderAccountRequests();
+// Cập nhật trạng thái tài khoản
+window.updateAccountStatus = async function(index, status) {
 
-        // Khi Admin chuyển tuần
-        adminWeek.addEventListener("change", renderAdminRequests);
+    const user = window.accountUsers[index];
+
+    if (!user) {
+        alert("Không tìm thấy tài khoản!");
+        return;
+    }
+
+    try {
+
+        await window.db
+            .collection("users")
+            .doc(user.uid)
+            .update({
+                status: status
+            });
+
+        alert("Đã cập nhật trạng thái tài khoản!");
+
+        await renderAccountRequests();
+
+    } catch (error) {
+
+        console.error("Lỗi cập nhật tài khoản:", error);
+        alert("Không thể cập nhật tài khoản!");
+    }
+};
+
+
+
+// Xóa tài khoản nhân viên và toàn bộ lịch đăng ký
+window.deleteEmployee = async function(index) {
+
+    const user = window.accountUsers[index];
+
+    if (!user) {
+        alert("Không tìm thấy tài khoản nhân viên!");
+        return;
+    }
+
+    const confirmDelete = confirm(
+        `Bạn có chắc chắn muốn xóa tài khoản của ${user.name || user.email} không?\n\n` +
+        "Toàn bộ lịch đăng ký của nhân viên này cũng sẽ bị xóa!"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+
+        const uid = user.uid;
+
+        // 1. Tìm toàn bộ lịch đăng ký của nhân viên
+        const requestsSnapshot = await window.db
+            .collection("shiftRequests")
+            .where("uid", "==", uid)
+            .get();
+
+        // 2. Xóa các lịch đăng ký
+        const batch = window.db.batch();
+
+        requestsSnapshot.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+
+        // 3. Xóa hồ sơ nhân viên
+        const userRef = window.db
+            .collection("users")
+            .doc(uid);
+
+        batch.delete(userRef);
+
+        // 4. Thực hiện xóa
+        await batch.commit();
+
+        alert(
+            `Đã xóa tài khoản ${user.name || user.email} và ` +
+            `${requestsSnapshot.size} lịch đăng ký!`
+        );
+
+        // 5. Tải lại danh sách
+        await renderAccountRequests();
+
+    } catch (error) {
+
+        console.error("Lỗi xóa tài khoản:", error);
+
+        alert("Không thể xóa tài khoản hoặc dữ liệu liên quan!");
 
     }
-}
+};
 
+
+
+// Hiển thị dữ liệu lần đầu
+renderAdminRequests();
+renderAccountRequests();
+
+// Khi Admin chuyển tuần
+adminWeek.addEventListener("change", renderAdminRequests);
+    }
+}
 
 /* ===================================
    ĐĂNG XUẤT
 =================================== */
 
-function logout() {
+async function logout() {
+    try {
+        localStorage.removeItem("currentUser");
 
-    localStorage.removeItem("currentUser");
+        if (window.auth) {
+            await window.auth.signOut();
+        }
 
-    window.location.href = "index.html";
+        window.location.href = "index.html";
+
+    } catch (error) {
+        console.error("Lỗi đăng xuất:", error);
+        alert("Không thể đăng xuất. Vui lòng thử lại!");
+    }
+}
+
+/* ===================================
+   KIỂM TRA TRẠNG THÁI ĐĂNG KÝ
+=================================== */
+
+async function checkRegistrationDeadline() {
+    const weekInput = document.getElementById("weekStart");
+    const submitBtn = document.getElementById("submitScheduleBtn");
+    const message = document.getElementById("scheduleMessage");
+
+    if (!weekInput || !submitBtn || !message || !weekInput.value) return;
+
+    try {
+        const weekStart = weekInput.value;
+
+        // Đọc trạng thái khóa/mở từ Firestore
+        const doc = await window.db
+            .collection("registrationSettings")
+            .doc(weekStart)
+            .get();
+
+        const settings = doc.exists ? doc.data() : {};
+        const override = settings.manualOverride || "auto";
+
+        // Tính hạn đăng ký: thứ Sáu tuần trước, 23:59
+        const deadline = new Date(weekStart + "T00:00:00");
+        deadline.setDate(deadline.getDate() - 3);
+        deadline.setHours(23, 59, 59, 999);
+
+        let isLocked = false;
+
+        if (override === "locked") {
+            isLocked = true;
+        } else if (override === "unlocked") {
+            isLocked = false;
+        } else {
+            isLocked = new Date() > deadline;
+        }
+
+        submitBtn.disabled = isLocked;
+
+        if (isLocked) {
+            message.textContent =
+                "Đã khóa đăng ký! Admin đã khóa hoặc đã hết hạn đăng ký.";
+            message.style.color = "red";
+        } else {
+            message.textContent = "";
+        }
+
+    } catch (error) {
+        console.error("Lỗi kiểm tra trạng thái đăng ký:", error);
+
+        submitBtn.disabled = true;
+        message.textContent =
+            "Không thể kiểm tra trạng thái đăng ký. Vui lòng tải lại trang.";
+        message.style.color = "red";
+    }
+}
+
+// Kiểm tra khi mở trang
+const employeeWeekInput = document.getElementById("weekStart");
+
+if (employeeWeekInput) {
+    employeeWeekInput.addEventListener("change", checkRegistrationDeadline);
+
+    checkRegistrationDeadline();
+
+    setInterval(checkRegistrationDeadline, 30000);
+}
+
+/* ===================================
+   QUẢN LÝ KHÓA / MỞ ĐĂNG KÝ
+=================================== */
+
+window.loadRegistrationControl = async function() {
+    const weekInput = document.getElementById("adminWeek");
+    const status = document.getElementById("registrationStatus");
+    const message = document.getElementById("registrationMessage");
+
+    if (!weekInput || !weekInput.value || !window.db) return;
+
+    try {
+        const weekStart = weekInput.value;
+
+        const doc = await window.db
+            .collection("registrationSettings")
+            .doc(weekStart)
+            .get();
+
+        const settings = doc.exists ? doc.data() : {};
+        const override = settings.manualOverride || "auto";
+
+        const deadline = new Date(weekStart + "T00:00:00");
+        deadline.setDate(deadline.getDate() - 3);
+        deadline.setHours(23, 59, 59, 999);
+
+        let isLocked = false;
+        let statusText = "";
+
+        if (override === "locked") {
+            isLocked = true;
+            statusText = "Đã khóa thủ công";
+        } else if (override === "unlocked") {
+            isLocked = false;
+            statusText = "Đang mở thủ công";
+        } else {
+            isLocked = new Date() > deadline;
+            statusText = isLocked
+                ? "Đã tự động khóa"
+                : "Đang mở theo lịch tự động";
+        }
+
+        status.textContent = statusText;
+        status.style.color = isLocked ? "red" : "green";
+
+        message.textContent = "";
+
+    } catch (error) {
+        console.error("Lỗi tải trạng thái đăng ký:", error);
+        status.textContent = "Không tải được trạng thái";
+        message.textContent = "Vui lòng kiểm tra kết nối Firebase.";
+    }
+};
+
+
+window.setRegistrationLock = async function(action) {
+    const weekInput = document.getElementById("adminWeek");
+    const message = document.getElementById("registrationMessage");
+
+    if (!weekInput || !weekInput.value) {
+        message.textContent = "Vui lòng chọn tuần trước!";
+        return;
+    }
+
+    try {
+        const weekStart = weekInput.value;
+
+        let manualOverride = "auto";
+
+        if (action === true) {
+            manualOverride = "locked";
+        } else if (action === false) {
+            manualOverride = "unlocked";
+        } else if (action === "auto") {
+            manualOverride = "auto";
+        }
+
+        const lockAt = new Date(weekStart + "T00:00:00");
+            lockAt.setDate(lockAt.getDate() - 3);
+            lockAt.setHours(23, 59, 59, 999);
+
+            await window.db
+                .collection("registrationSettings")
+                .doc(weekStart)
+                .set({
+                    weekStart: weekStart,
+                    manualOverride: manualOverride,
+                    lockAt: firebase.firestore.Timestamp.fromDate(lockAt),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+
+        message.textContent = "Đã cập nhật trạng thái đăng ký!";
+        message.style.color = "green";
+
+        await window.loadRegistrationControl();
+
+    } catch (error) {
+        console.error("Lỗi cập nhật trạng thái:", error);
+        message.textContent =
+            "Không thể cập nhật. Có thể Firestore Rules chưa cho phép thao tác.";
+        message.style.color = "red";
+    }
+};
+
+
+/* Tải trạng thái khi mở trang và khi đổi tuần */
+const registrationWeekInput = document.getElementById("adminWeek");
+
+if (registrationWeekInput) {
+    registrationWeekInput.addEventListener(
+        "change",
+        window.loadRegistrationControl
+    );
+
+    window.loadRegistrationControl();
 }

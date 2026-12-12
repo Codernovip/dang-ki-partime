@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -11,12 +10,11 @@
 <body>
     <div class="admin-container">
 
-        <header class="admin-header">
+        <header class="admin-header">           
             <div>
                 <h1>DREAMGAME PARTIME</h1>
                 <p>HỆ THỐNG QUẢN LÝ LỊCH LÀM PART-TIME</p>
             </div>
-
             <div class="admin-user">
                 <span>Quản trị viên</span>
                 <button onclick="logout()">Đăng xuất</button>
@@ -42,6 +40,19 @@
                     onclick="switchAdminMenu('accounts')">
                     👥 Quản lý nhân viên
                 </button>
+
+                <button
+                    id="eventMenu"
+                    class="admin-menu-btn"
+                    onclick="switchAdminMenu('events')">
+                    📢 Quản lý sự kiện
+                </button>
+                <button
+                    id="exportMenu"
+                    class="admin-menu-btn"
+                    onclick="switchAdminMenu('export')">
+                    🖼️ Xuất ảnh lịch làm việc
+                </button>
             </aside>
 
             <!-- NỘI DUNG BÊN PHẢI -->
@@ -50,37 +61,44 @@
                 <!-- MENU QUẢN LÝ LỊCH -->
                 <main class="admin-content" id="schedulePanel">
 
-                <!-- KHU VỰC QUẢN LÝ SỰ KIỆN -->
-                <div class="event-management">
-                    <h2>Quản lý sự kiện</h2>
-
-                    <form id="eventForm">
-                        <label>Tên sự kiện</label>
-                        <input type="text" id="eventTitle"
-                            placeholder="Ví dụ: Họp nhân viên" required>
-
-                        <label>Ngày diễn ra</label>
-                        <input type="date" id="eventDate" required>
-
-                        <label>Nội dung sự kiện</label>
-                        <textarea id="eventDescription"
-                            placeholder="Nhập nội dung sự kiện..." required></textarea>
-
-                        <button type="submit" class="event-save-btn"
-                            id="eventSubmitBtn">Thêm sự kiện</button>
-                    </form>
-
-                    <h3>Danh sách sự kiện đã tạo</h3>
-                    <div id="adminEventList"></div>
-                </div>
-
-
                     <h2>BẢNG ĐĂNG KÝ LỊCH LÀM VIỆC</h2>
-
+                    <div id="systemTime">Đang tải giờ...</div>
                     <div class="admin-filter">
                         <label>Chọn tuần:</label>
                         <input type="date" id="adminWeek">
                         <button onclick="renderAdminRequests()">Xem lịch</button>
+                    </div>
+
+                    <!-- QUẢN LÝ KHÓA / MỞ ĐĂNG KÝ -->
+                    <div class="registration-control">
+                        <h3>QUẢN LÝ ĐĂNG KÝ LỊCH</h3>
+
+                        <p>
+                            Trạng thái:
+                            <strong id="registrationStatus">Đang tải...</strong>
+                        </p>
+
+                        <button
+                            type="button"
+                            id="lockRegistrationBtn"
+                            onclick="setRegistrationLock(true)">
+                            🔒 Khóa đăng ký
+                        </button>
+
+                        <button
+                            type="button"
+                            id="unlockRegistrationBtn"
+                            onclick="setRegistrationLock(false)">
+                            🔓 Mở đăng ký
+                        </button>
+                        <button
+                            type="button"
+                            id="autoRegistrationBtn"
+                            onclick="setRegistrationLock('auto')">
+                            🔄 Theo lịch tự động
+                        </button>
+
+                        <p id="registrationMessage"></p>
                     </div>
 
                     <div class="admin-stats">
@@ -131,6 +149,7 @@
                     </div>
 
                     <p id="adminMessage"></p>
+
                 </main>
 
                 <!-- MENU QUẢN LÝ NHÂN VIÊN -->
@@ -161,12 +180,98 @@
                             </tbody>
                         </table>
                     </div>
+
+                </section>
+                <!-- MENU XUẤT ẢNH LỊCH LÀM VIỆC -->
+                <section class="export-management"
+                    id="exportPanel"
+                    style="display: none;">
+
+                    <h2>XUẤT ẢNH LỊCH LÀM VIỆC</h2>
+
+                    <p>
+                        Chọn tuần cần xuất. Ảnh sẽ bao gồm lịch ca làm,
+                        ghi chú, trạng thái duyệt và sự kiện của từng ngày.
+                    </p>
+
+                    <div class="export-controls">
+                        <div>
+                            <label for="exportWeek">Chọn tuần:</label>
+                            <input type="date" id="exportWeek">
+                        </div>
+
+                        <button type="button"
+                            id="exportImageBtn"
+                            onclick="exportAdminScheduleImage()">
+                            🖼️ Xuất ảnh PNG
+                        </button>
+                    </div>
+
+                    <p class="export-hint">
+                        Ảnh được thiết kế theo khổ ngang,
+                        nền trắng, phù hợp để lưu và in lịch làm việc.
+                    </p>
+
+                    <p id="exportMessage" aria-live="polite"></p>
+
+                </section>
+
+                <!-- MENU QUẢN LÝ SỰ KIỆN -->
+                <section class="event-management"
+                    id="eventsPanel"
+                    style="display: none;">
+
+                    <h2>QUẢN LÝ SỰ KIỆN</h2>
+
+                    <form id="eventForm">
+
+                        <label for="eventTitle">Tên sự kiện</label>
+                        <input
+                            type="text"
+                            id="eventTitle"
+                            placeholder="Ví dụ: Họp nhân viên"
+                            required>
+
+                        <label for="eventDate">Ngày diễn ra</label>
+                        <input
+                            type="date"
+                            id="eventDate"
+                            required>
+
+                        <label for="eventDescription">Nội dung sự kiện</label>
+                        <textarea
+                            id="eventDescription"
+                            placeholder="Nhập nội dung sự kiện..."
+                            required></textarea>
+
+                        <button
+                            type="submit"
+                            class="event-save-btn"
+                            id="eventSubmitBtn">
+                            Thêm sự kiện
+                        </button>
+
+                    </form>
+
+                    <h3>Danh sách sự kiện đã tạo</h3>
+
+                    <div id="adminEventList"></div>
+
                 </section>
 
             </div>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<!-- Firebase Config -->
+<script src="firebase-config.js"></script>
+
+<!-- JavaScript chính -->
+<script src="script.js"></script>
 </body>
 </html>
