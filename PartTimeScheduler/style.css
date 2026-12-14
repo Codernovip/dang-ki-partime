@@ -208,6 +208,58 @@ button:focus-visible {
 .register-link a:hover {
     text-decoration: underline;
 }
+.password-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-field input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 60px;
+}
+
+.password-field .toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+
+    width: auto;
+    margin: 0;
+    padding: 5px 8px;
+
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    cursor: pointer;
+    font-size: 13px;
+    z-index: 2;
+}
+
+/* QUÊN MẬT KHẨU */
+.forgot-password {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+    margin-bottom: 18px;
+}
+
+.forgot-password a {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.forgot-password a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
 /* ===================================
    GIAO DIỆN NHÂN VIÊN
 =================================== */
@@ -1033,4 +1085,101 @@ button:focus-visible {
     .export-controls button {
         width: 100%;
     }
+}
+/* NÚT XEM BẢNG CA */
+.view-shift-guide-btn {
+    display: block;
+    width: auto;
+    margin: 0 auto 25px;
+    padding: 12px 24px;
+    background: var(--gradient);
+    color: white;
+    border-radius: 10px;
+}
+
+/* POPUP BẢNG CA */
+.shift-guide-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.75);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.shift-guide-modal-content {
+    position: relative;
+    background: white;
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+}
+
+.shift-guide-modal-content h2 {
+    color: var(--primary);
+    margin-bottom: 15px;
+}
+
+.shift-guide-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+}
+
+.close-shift-guide {
+    position: sticky;
+    top: 0;
+    float: right;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    margin: -10px -10px 5px 10px;
+    background: #ef4444;
+    color: white;
+    font-size: 25px;
+    line-height: 1;
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+/* CHUYỂN ĐỔI ĐĂNG NHẬP ADMIN / NHÂN VIÊN */
+.login-switch {
+    display: flex;
+    gap: 8px;
+    margin: 22px 0;
+    padding: 5px;
+    background: #f1f5f9;
+    border-radius: 10px;
+}
+
+.login-tab {
+    flex: 1;
+    padding: 11px 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-tab.active {
+    background: #2563eb;
+    color: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.login-description {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: -8px;
+    margin-bottom: 20px;
 }

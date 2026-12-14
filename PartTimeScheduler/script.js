@@ -9,6 +9,200 @@ const adminAccount = {
     role: "admin"
 };
 
+// ===================================
+// ĐỔI MẬT KHẨU ADMIN
+// ===================================
+
+const adminChangePasswordForm = document.getElementById("adminChangePasswordForm");
+
+if (adminChangePasswordForm) {
+
+    adminChangePasswordForm.addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        const currentPassword = document.getElementById("currentAdminPassword").value;
+        const newPassword = document.getElementById("newAdminPassword").value;
+        const confirmPassword = document.getElementById("confirmAdminPassword").value;
+        const message = document.getElementById("changePasswordMessage");
+
+        const user = window.auth.currentUser;
+
+        if (!user) {
+            message.textContent = "Bạn chưa đăng nhập!";
+            return;
+        }
+
+        if (newPassword.length < 6) {
+            message.textContent = "Mật khẩu mới phải có ít nhất 6 ký tự!";
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            message.textContent = "Mật khẩu xác nhận không khớp!";
+            return;
+        }
+
+        if (currentPassword === newPassword) {
+            message.textContent = "Mật khẩu mới phải khác mật khẩu hiện tại!";
+            return;
+        }
+
+        try {
+
+            const credential = firebase.auth.EmailAuthProvider.credential(
+                user.email,
+                currentPassword
+            );
+
+            await user.reauthenticateWithCredential(credential);
+
+            await user.updatePassword(newPassword);
+
+            message.style.color = "green";
+            message.textContent = "Đổi mật khẩu thành công!";
+
+            adminChangePasswordForm.reset();
+
+        } catch (error) {
+
+            console.error("Lỗi đổi mật khẩu:", error);
+
+            message.style.color = "red";
+
+            if (error.code === "auth/wrong-password" ||
+                error.code === "auth/invalid-credential") {
+
+                message.textContent = "Mật khẩu hiện tại không chính xác!";
+
+            } else if (error.code === "auth/weak-password") {
+
+                message.textContent = "Mật khẩu mới quá yếu!";
+
+            } else {
+
+                message.textContent = "Đổi mật khẩu thất bại: " + error.message;
+            }
+        }
+    });
+}
+// ===================================
+// GỬI EMAIL ĐẶT LẠI MẬT KHẨU ADMIN
+// ===================================
+
+window.sendAdminPasswordReset = async function() {
+
+    const user = window.auth.currentUser;
+    const message = document.getElementById("changePasswordMessage");
+
+    if (!user || !user.email) {
+        message.style.color = "red";
+        message.textContent = "Không tìm thấy tài khoản Admin!";
+        return;
+    }
+
+    try {
+
+        await window.auth.sendPasswordResetEmail(user.email);
+
+        message.style.color = "green";
+        message.textContent =
+            "Đã gửi email đặt lại mật khẩu đến: " + user.email;
+
+    } catch (error) {
+
+        console.error(error);
+
+        message.style.color = "red";
+        message.textContent =
+            "Không gửi được email: " + error.message;
+    }
+};
+
+// ===================================
+// ĐỔI EMAIL ADMIN
+// ===================================
+
+const adminChangeEmailForm =
+    document.getElementById("adminChangeEmailForm");
+
+if (adminChangeEmailForm) {
+    adminChangeEmailForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const newEmail = document
+            .getElementById("newAdminEmail")
+            .value.trim()
+            .toLowerCase();
+
+        const password = document
+            .getElementById("adminEmailPassword")
+            .value;
+
+        const message = document.getElementById("changeEmailMessage");
+        const user = window.auth.currentUser;
+
+        if (!user) {
+            message.style.color = "red";
+            message.textContent = "Bạn chưa đăng nhập Admin!";
+            return;
+        }
+
+        if (user.email === newEmail) {
+            message.style.color = "red";
+            message.textContent = "Email mới trùng email hiện tại!";
+            return;
+        }
+
+        try {
+            message.style.color = "blue";
+            message.textContent = "Đang cập nhật email...";
+
+            // Xác thực lại mật khẩu hiện tại
+            const credential =
+                firebase.auth.EmailAuthProvider.credential(
+                    user.email,
+                    password
+                );
+
+            await user.reauthenticateWithCredential(credential);
+
+            // Đổi email trong Firebase Authentication
+            await user.verifyBeforeUpdateEmail(newEmail);
+
+            // Cập nhật email trong Firestore
+            
+
+            // Gửi email xác minh đến địa chỉ mới
+            await user.sendEmailVerification();
+
+            message.style.color = "green";
+            message.textContent =
+                "Đã gửi liên kết xác minh đến Gmail mới. Hãy mở Gmail và làm theo hướng dẫn.";
+
+            adminChangeEmailForm.reset();
+
+        } catch (error) {
+            console.error("Lỗi đổi email Admin:", error);
+
+            message.style.color = "red";
+
+            if (error.code === "auth/wrong-password" ||
+                error.code === "auth/invalid-credential") {
+                message.textContent = "Mật khẩu hiện tại không chính xác!";
+            } else if (error.code === "auth/email-already-in-use") {
+                message.textContent = "Email này đã được tài khoản khác sử dụng!";
+            } else if (error.code === "auth/invalid-email") {
+                message.textContent = "Email mới không hợp lệ!";
+            } else if (error.code === "auth/requires-recent-login") {
+                message.textContent =
+                    "Phiên đăng nhập đã cũ. Hãy đăng xuất rồi đăng nhập lại!";
+            } else {
+                message.textContent = "Lỗi: " + error.message;
+            }
+        }
+    });
+}
 
 /* ===================================
    HÀM DÙNG CHUNG
@@ -20,8 +214,14 @@ function getUsers() {
 }
 
 // Lấy danh sách sự kiện
+// ===================================
+// QUẢN LÝ SỰ KIỆN BẰNG FIREBASE
+// ===================================
+
+window.workEventsCache = [];
+
 function getWorkEvents() {
-    return JSON.parse(localStorage.getItem("workEvents")) || [];
+    return window.workEventsCache;
 }
 
 // Chuyển ký tự đặc biệt thành dạng an toàn
@@ -204,16 +404,30 @@ if (loginForm) {
             }
 
             // Chuyển trang theo quyền
-            if (user.role === "admin") {
-                window.location.href = "admin.html";
-            } else if (user.role === "employee") {
-                window.location.href = "employee.html";
-            } else {
-                await window.auth.signOut();
+            // Kiểm tra loại đăng nhập đã chọn
+                if (user.role !== selectedLoginType) {
+                    await window.auth.signOut();
+                    localStorage.removeItem("currentUser");
 
-                message.style.color = "red";
-                message.textContent = "Tài khoản không có quyền hợp lệ!";
-            }
+                    message.style.color = "red";
+
+                    message.textContent = selectedLoginType === "admin"
+                        ? "Đây không phải tài khoản Admin!"
+                        : "Đây không phải tài khoản Nhân viên!";
+
+                    return;
+                }
+
+                // Chuyển trang theo quyền
+                if (user.role === "admin") {
+                    window.location.href = "admin.html";
+                } else if (user.role === "employee") {
+                    window.location.href = "employee.html";
+                } else {
+                    await window.auth.signOut();
+                    message.style.color = "red";
+                    message.textContent = "Tài khoản không có quyền hợp lệ!";
+                }
 
         } catch (error) {
             console.error("Lỗi đăng nhập:", error);
@@ -233,6 +447,24 @@ if (loginForm) {
         }
     });
 }
+/* ===================================
+   HIỂN THỊ / ẨN MẬT KHẨU
+=================================== */
+window.togglePassword = function(inputId, button) {
+    const input = document.getElementById(inputId);
+
+    if (!input || !button) return;
+
+    const isHidden = input.type === "password";
+
+    input.type = isHidden ? "text" : "password";
+    button.textContent = isHidden ? "Ẩn" : "Hiện";
+
+    button.setAttribute(
+        "aria-label",
+        isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+    );
+};
 /* ===================================
    NHÂN VIÊN - ĐĂNG KÝ LỊCH
 =================================== */
@@ -303,8 +535,7 @@ if (document.getElementById("employeeTableName")) {
             if (select.value) {
                 select.classList.add("shift-" + select.value);
             }
-        }
-
+        }           
 
         /* ===================================
            HIỂN THỊ SỰ KIỆN TRONG BẢNG LỊCH
@@ -358,7 +589,7 @@ if (document.getElementById("employeeTableName")) {
                     }
                 }
             });
-        }
+        } window.renderEmployeeEvents = renderEmployeeEvents;
 
 
 
@@ -723,71 +954,83 @@ if (document.getElementById("adminScheduleBody")) {
 
     } else {
 
-        /* ===================================
-           CHUYỂN ĐỔI MENU ADMIN
-        =================================== */
+/* ===================================
+   CHUYỂN ĐỔI MENU ADMIN
+=================================== */
 
-        window.switchAdminMenu = function(menu) {
-        
+window.switchAdminMenu = function(menu) {
+
     const schedulePanel = document.getElementById("schedulePanel");
     const accountPanel = document.getElementById("accountPanel");
     const eventsPanel = document.getElementById("eventsPanel");
     const exportPanel = document.getElementById("exportPanel");
+    const passwordPanel = document.getElementById("passwordPanel");
 
     const scheduleMenu = document.getElementById("scheduleMenu");
     const accountMenu = document.getElementById("accountMenu");
     const eventMenu = document.getElementById("eventMenu");
     const exportMenu = document.getElementById("exportMenu");
+    const passwordMenu = document.getElementById("passwordMenu");
 
     // Ẩn tất cả khu vực
-    schedulePanel.style.display = "none";
-    accountPanel.style.display = "none";
-    eventsPanel.style.display = "none";
-    exportPanel.style.display = "none";
+    [
+        schedulePanel,
+        accountPanel,
+        eventsPanel,
+        exportPanel,
+        passwordPanel
+    ].forEach(panel => {
+        if (panel) panel.style.display = "none";
+    });
 
-    // Bỏ trạng thái active của tất cả menu
-    scheduleMenu.classList.remove("active");
-    accountMenu.classList.remove("active");
-    eventMenu.classList.remove("active");
-    exportMenu.classList.remove("active");
+    // Bỏ active tất cả menu
+    [
+        scheduleMenu,
+        accountMenu,
+        eventMenu,
+        exportMenu,
+        passwordMenu
+    ].forEach(button => {
+        if (button) button.classList.remove("active");
+    });
 
     // Hiển thị khu vực được chọn
     if (menu === "schedule") {
 
         schedulePanel.style.display = "block";
         scheduleMenu.classList.add("active");
-
         renderAdminRequests();
 
     } else if (menu === "accounts") {
 
         accountPanel.style.display = "block";
         accountMenu.classList.add("active");
-
         renderAccountRequests();
 
     } else if (menu === "events") {
 
-    eventsPanel.style.display = "block";
-    eventMenu.classList.add("active");
-
-    renderWorkEventsAdmin();
+        eventsPanel.style.display = "block";
+        eventMenu.classList.add("active");
+        renderWorkEventsAdmin();
 
     } else if (menu === "export") {
 
-    exportPanel.style.display = "block";
-    exportMenu.classList.add("active");
+        exportPanel.style.display = "block";
+        exportMenu.classList.add("active");
 
-    // Lấy tuần đang được Admin chọn
-    const exportWeek = document.getElementById("exportWeek");
+        const exportWeek = document.getElementById("exportWeek");
 
-    if (exportWeek && adminWeek) {
-        exportWeek.value = adminWeek.value;
-    }
+        if (exportWeek && adminWeek) {
+            exportWeek.value = adminWeek.value;
+        }
+
+    } else if (menu === "password") {
+
+        passwordPanel.style.display = "block";
+        passwordMenu.classList.add("active");
+
     }
 };
-       
-        const adminWeek = document.getElementById("adminWeek");
 
 
         // Tìm thứ 2 của tuần hiện tại
@@ -871,60 +1114,59 @@ if (document.getElementById("adminScheduleBody")) {
 
         if (eventForm) {
 
-            eventForm.addEventListener("submit", function(e) {
+            
+eventForm.addEventListener("submit", async function(e) {
+    e.preventDefault();
 
-                e.preventDefault();
+    const title = document.getElementById("eventTitle").value.trim();
+    const date = document.getElementById("eventDate").value;
+    const description = document.getElementById("eventDescription").value.trim();
 
-                const title = document.getElementById("eventTitle").value.trim();
-                const date = document.getElementById("eventDate").value;
-                const description = document.getElementById("eventDescription").value.trim();
+    if (!title || !date || !description) {
+        alert("Vui lòng nhập đầy đủ thông tin!");
+        return;
+    }
 
-                if (!title || !date || !description) {
-                    alert("Vui lòng nhập đầy đủ thông tin!");
-                    return;
-                }
+    if (!window.db) {
+        alert("Firebase chưa kết nối!");
+        return;
+    }
 
-                const events = getWorkEvents();
+    try {
+        const eventData = {
+            title: title,
+            date: date,
+            description: description,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
 
-                if (editingEventId !== null) {
-
-                    const event = events.find(
-                        item => String(item.id) === String(editingEventId)
-                    );
-
-                    if (event) {
-                        event.title = title;
-                        event.date = date;
-                        event.description = description;
-                    }
-
-                } else {
-
-                    events.push({
-                        id: String(Date.now()),
-                        title: title,
-                        date: date,
-                        description: description
-                    });
-                }
-
-                // Lưu sự kiện
-                localStorage.setItem(
-                    "workEvents",
-                    JSON.stringify(events)
-                );
-
-                editingEventId = null;
-
-                this.reset();
-
-                document.getElementById("eventSubmitBtn").textContent =
-                    "Thêm sự kiện";
-
-                renderWorkEventsAdmin();
-
-                alert("Đã lưu sự kiện!");
+        if (editingEventId !== null) {
+            // Cập nhật sự kiện trên Firestore
+            await window.db.collection("workEvents")
+                .doc(String(editingEventId))
+                .update(eventData);
+        } else {
+            // Thêm sự kiện mới vào Firestore
+            await window.db.collection("workEvents").add({
+                ...eventData,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
+        }
+
+        editingEventId = null;
+        this.reset();
+
+        document.getElementById("eventSubmitBtn").textContent =
+            "Thêm sự kiện";
+
+        alert("Đã lưu sự kiện lên Firebase!");
+
+    } catch (error) {
+        console.error("Lỗi lưu sự kiện:", error);
+        alert("Không thể lưu sự kiện: " + error.message);
+    }
+});
+
         }
 
 
@@ -955,23 +1197,28 @@ if (document.getElementById("adminScheduleBody")) {
 
 
         // Xóa sự kiện
-        window.deleteWorkEvent = function(id) {
+        window.deleteWorkEvent = async function(id) {
+    if (!confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
+        return;
+    }
 
-            if (!confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
-                return;
-            }
+    if (!window.db) {
+        alert("Firebase chưa kết nối!");
+        return;
+    }
 
-            const events = getWorkEvents().filter(
-                item => String(item.id) !== String(id)
-            );
+    try {
+        await window.db.collection("workEvents")
+            .doc(String(id))
+            .delete();
 
-            localStorage.setItem(
-                "workEvents",
-                JSON.stringify(events)
-            );
+        alert("Đã xóa sự kiện!");
 
-            renderWorkEventsAdmin();
-        };
+    } catch (error) {
+        console.error("Lỗi xóa sự kiện:", error);
+        alert("Không thể xóa sự kiện: " + error.message);
+    }
+};
 
 
         // Hiển thị sự kiện lần đầu
@@ -2086,3 +2333,140 @@ if (registrationWeekInput) {
 
     window.loadRegistrationControl();
 }
+
+// ===================================
+// ĐỒNG BỘ SỰ KIỆN REALTIME FIRESTORE
+// ===================================
+
+let workEventsUnsubscribe = null;
+
+window.auth.onAuthStateChanged(user => {
+
+    if (workEventsUnsubscribe) {
+        workEventsUnsubscribe();
+        workEventsUnsubscribe = null;
+    }
+
+    if (!user || !window.db) return;
+
+    workEventsUnsubscribe = window.db
+        .collection("workEvents")
+        .orderBy("date")
+        .onSnapshot(snapshot => {
+
+            window.workEventsCache = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+
+            // Cập nhật danh sách sự kiện Admin
+            if (typeof window.renderWorkEventsAdmin === "function") {
+                window.renderWorkEventsAdmin();
+            }
+
+            // Cập nhật lịch sự kiện nhân viên
+            if (typeof window.renderEmployeeEvents === "function") {
+                window.renderEmployeeEvents();
+            }
+
+        }, error => {
+            console.error("Lỗi đồng bộ sự kiện:", error);
+        });
+
+});
+            /* ===================================
+            POPUP XEM BẢNG CA LÀM
+            =================================== */
+
+            window.openShiftGuide = function() {
+                const modal = document.getElementById("shiftGuideModal");
+
+                if (modal) {
+                    modal.style.display = "flex";
+                }
+            };
+
+            window.closeShiftGuide = function() {
+                const modal = document.getElementById("shiftGuideModal");
+
+                if (modal) {
+                    modal.style.display = "none";
+                }
+            };
+
+            window.closeShiftGuideOutside = function(event) {
+                if (event.target.id === "shiftGuideModal") {
+                    closeShiftGuide();
+                }
+            };
+
+// ===================================
+// QUÊN MẬT KHẨU
+// ===================================
+
+window.forgotPassword = async function() {
+    const email = document
+        .getElementById("loginUsername")
+        .value.trim()
+        .toLowerCase();
+
+    const message = document.getElementById("loginMessage");
+
+    if (!email) {
+        message.style.color = "red";
+        message.textContent = "Vui lòng nhập email trước!";
+        document.getElementById("loginUsername").focus();
+        return;
+    }
+
+    try {
+        await window.auth.sendPasswordResetEmail(email);
+
+        message.style.color = "green";
+        message.textContent =
+            "Đã gửi hướng dẫn đặt lại mật khẩu. Vui lòng kiểm tra Gmail và thư Spam!";
+
+    } catch (error) {
+        console.error("Lỗi gửi email:", error);
+
+        message.style.color = "red";
+
+        if (error.code === "auth/invalid-email") {
+            message.textContent = "Địa chỉ email không hợp lệ!";
+        } else if (error.code === "auth/too-many-requests") {
+            message.textContent = "Bạn thử quá nhiều lần. Vui lòng thử lại sau!";
+        } else {
+            message.textContent =
+                "Không gửi được email. Vui lòng thử lại sau!";
+        }
+    }
+};
+
+let selectedLoginType = "employee";
+
+window.switchLoginType = function(type) {
+    selectedLoginType = type;
+
+    const adminTab = document.getElementById("adminLoginTab");
+    const employeeTab = document.getElementById("employeeLoginTab");
+
+    const title = document.getElementById("loginTitle");
+    const description = document.getElementById("loginDescription");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+    const message = document.getElementById("loginMessage");
+
+    adminTab.classList.toggle("active", type === "admin");
+    employeeTab.classList.toggle("active", type === "employee");
+
+    if (type === "admin") {
+        title.textContent = "Đăng nhập Quản trị viên";
+        description.textContent = "Dành riêng cho tài khoản quản trị hệ thống";
+        submitBtn.textContent = "Đăng nhập Admin";
+    } else {
+        title.textContent = "Đăng nhập Nhân viên";
+        description.textContent = "Đăng nhập để đăng ký lịch làm việc";
+        submitBtn.textContent = "Đăng nhập Nhân viên";
+    }
+
+    message.textContent = "";
+};

@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập - PartTimeScheduler</title>
+    <link rel="icon" type="image/png" href="LogoDG.png">
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,28 +19,64 @@
             <h1>DREAMGAME TÂN PHÚ</h1>
             <p class="subtitle">Hệ thống đăng ký lịch làm Part-time</p>
 
-            <h2>Đăng nhập</h2>
+            
+<div class="login-switch">
+    <button type="button" id="adminLoginTab"
+        class="login-tab"
+        onclick="switchLoginType('admin')">
+        Quản trị viên
+    </button>
 
-            <form id="loginForm">
+    <button type="button" id="employeeLoginTab"
+        class="login-tab active"
+        onclick="switchLoginType('employee')">
+        Nhân viên
+    </button>
+</div>
 
-                <label>Địa chỉ email</label>
-                <input type="email" id="loginUsername"
-                    placeholder="Nhập địa chỉ email" required>
+<h2 id="loginTitle">Đăng nhập Nhân viên</h2>
 
-                <label>Mật khẩu</label>
-                <input type="password" id="loginPassword"
-                    placeholder="Nhập mật khẩu" required>
+<p id="loginDescription" class="login-description">
+    Đăng nhập để đăng ký lịch làm việc
+</p>
 
-                <button type="submit">Đăng nhập</button>
+<form id="loginForm">
 
-                <p id="loginMessage" class="message"></p>
+    <label>Địa chỉ email</label>
+    <input type="email" id="loginUsername"
+        placeholder="Nhập địa chỉ email" required>
 
-            </form>
+    <label>Mật khẩu</label>
+    <div class="password-field">
+        <input type="password" id="loginPassword"
+            placeholder="Nhập mật khẩu" required>
+
+        <button type="button" class="toggle-password"
+            onclick="togglePassword('loginPassword', this)"
+            aria-label="Hiện mật khẩu">Hiện</button>
+    </div>
+
+    <div class="forgot-password">
+        <a href="#" onclick="forgotPassword(); return false;">
+            Quên mật khẩu?
+        </a>
+    </div>
+
+    <button type="submit" id="loginSubmitBtn">
+        Đăng nhập Nhân viên
+    </button>
+
+    <p id="loginMessage" class="message"></p>
+
+</form>
+
 
             <p class="register-link">
                 Chưa có tài khoản?
                 <a href="register.html">Đăng ký ngay</a>
+                
             </p>
+            
 
         </div>
     </div>

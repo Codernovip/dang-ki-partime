@@ -5,6 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Lịch làm việc - PartTimeScheduler</title>
+        <link rel="icon" type="image/png" href="LogoDG.png">
         <link rel="stylesheet" href="style.css">
     </head>
 
@@ -30,6 +31,10 @@
             <main class="schedule-container">
 
                 <h2>ĐĂNG KÝ LỊCH LÀM VIỆC</h2>
+                <button type="button" class="view-shift-guide-btn"
+                    onclick="openShiftGuide()">
+                    📋 XEM BẢNG CA LÀM
+                </button>
 
                 <!-- SỰ KIỆN DÀNH CHO NHÂN VIÊN -->
                 <div class="employee-events">
@@ -231,6 +236,26 @@
 
 
         <!-- Firebase SDK -->
+         <!-- POPUP BẢNG CA LÀM -->
+<div id="shiftGuideModal" class="shift-guide-modal"
+    onclick="closeShiftGuideOutside(event)">
+
+    <div class="shift-guide-modal-content">
+
+        <button type="button" class="close-shift-guide"
+            onclick="closeShiftGuide()">
+            ×
+        </button>
+
+        <h2>BẢNG CA LÀM</h2>
+
+        <img src="Bangcalam.png"
+            alt="Bảng thời gian các ca làm DREAMGAME"
+            class="shift-guide-image">
+
+    </div>
+</div>
+
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>

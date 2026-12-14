@@ -1,129 +1,259 @@
+
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
+    <!-- ==================== THÔNG TIN TRANG ==================== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Quản trị - PartTimeScheduler</title>
+
+    <!-- Logo và CSS -->
+    <link rel="icon" type="image/png" href="LogoDG.png">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+
+    <!-- ================================================== -->
+    <!--                 TRANG QUẢN TRỊ ADMIN               -->
+    <!-- ================================================== -->
+
     <div class="admin-container">
 
-        <header class="admin-header">           
+        <!-- ==================== THANH TIÊU ĐỀ ==================== -->
+
+        <header class="admin-header">
+
             <div>
                 <h1>DREAMGAME PARTIME</h1>
                 <p>HỆ THỐNG QUẢN LÝ LỊCH LÀM PART-TIME</p>
             </div>
+
+            <!-- Thông tin Admin và đăng xuất -->
             <div class="admin-user">
                 <span>Quản trị viên</span>
                 <button onclick="logout()">Đăng xuất</button>
             </div>
+
         </header>
+
+
+        <!-- ==================== BỐ CỤC QUẢN TRỊ ==================== -->
 
         <div class="admin-layout">
 
-            <!-- MENU BÊN TRÁI -->
+
+            <!-- ================================================== -->
+            <!--                 MENU ĐIỀU HƯỚNG                    -->
+            <!-- ================================================== -->
+
             <aside class="admin-sidebar">
+
                 <h3>MENU QUẢN LÝ</h3>
 
+                <!-- MENU QUẢN LÝ LỊCH LÀM -->
                 <button
                     id="scheduleMenu"
                     class="admin-menu-btn active"
                     onclick="switchAdminMenu('schedule')">
+
                     📅 Quản lý lịch làm
+
                 </button>
 
+
+                <!-- MENU QUẢN LÝ NHÂN VIÊN -->
                 <button
                     id="accountMenu"
                     class="admin-menu-btn"
                     onclick="switchAdminMenu('accounts')">
+
                     👥 Quản lý nhân viên
+
                 </button>
 
+
+                <!-- MENU QUẢN LÝ SỰ KIỆN -->
                 <button
                     id="eventMenu"
                     class="admin-menu-btn"
                     onclick="switchAdminMenu('events')">
+
                     📢 Quản lý sự kiện
+
                 </button>
+
+
+                <!-- MENU XUẤT ẢNH LỊCH LÀM VIỆC -->
                 <button
                     id="exportMenu"
                     class="admin-menu-btn"
                     onclick="switchAdminMenu('export')">
+
                     🖼️ Xuất ảnh lịch làm việc
+
                 </button>
+
+
+                <!-- MENU QUẢN LÝ BẢO MẬT ADMIN -->
+                <button
+                    id="passwordMenu"
+                    class="admin-menu-btn"
+                    onclick="switchAdminMenu('password')">
+
+                    🔐 Đổi mật khẩu
+
+                </button>
+
             </aside>
 
-            <!-- NỘI DUNG BÊN PHẢI -->
+
+
+            <!-- ================================================== -->
+            <!--              KHU VỰC NỘI DUNG BÊN PHẢI             -->
+            <!-- ================================================== -->
+
             <div class="admin-main-content">
 
-                <!-- MENU QUẢN LÝ LỊCH -->
+
+                <!-- ================================================== -->
+                <!--                 1. QUẢN LÝ LỊCH LÀM                -->
+                <!-- ================================================== -->
+
                 <main class="admin-content" id="schedulePanel">
 
                     <h2>BẢNG ĐĂNG KÝ LỊCH LÀM VIỆC</h2>
+
+                    <!-- Hiển thị thời gian hệ thống -->
                     <div id="systemTime">Đang tải giờ...</div>
+
+
+                    <!-- ==================== BỘ LỌC LỊCH ==================== -->
+
                     <div class="admin-filter">
+
                         <label>Chọn tuần:</label>
+
                         <input type="date" id="adminWeek">
-                        <button onclick="renderAdminRequests()">Xem lịch</button>
+
+
+                        <!-- Các nút thao tác lịch -->
+                        <div class="admin-schedule-buttons">
+
+                            <button
+                                type="button"
+                                onclick="renderAdminRequests()">
+
+                                XEM LỊCH
+
+                            </button>
+
+                            <button
+                                type="button"
+                                onclick="openShiftGuide()">
+
+                                📋 XEM BẢNG MÃ CA LÀM
+
+                            </button>
+
+                        </div>
+
                     </div>
 
-                    <!-- QUẢN LÝ KHÓA / MỞ ĐĂNG KÝ -->
+
+                    <!-- ==================== KHÓA / MỞ ĐĂNG KÝ ==================== -->
+
                     <div class="registration-control">
+
                         <h3>QUẢN LÝ ĐĂNG KÝ LỊCH</h3>
 
                         <p>
                             Trạng thái:
-                            <strong id="registrationStatus">Đang tải...</strong>
+                            <strong id="registrationStatus">
+                                Đang tải...
+                            </strong>
                         </p>
 
+
+                        <!-- Khóa đăng ký thủ công -->
                         <button
                             type="button"
                             id="lockRegistrationBtn"
                             onclick="setRegistrationLock(true)">
+
                             🔒 Khóa đăng ký
+
                         </button>
 
+
+                        <!-- Mở đăng ký thủ công -->
                         <button
                             type="button"
                             id="unlockRegistrationBtn"
                             onclick="setRegistrationLock(false)">
+
                             🔓 Mở đăng ký
+
                         </button>
+
+
+                        <!-- Bật chế độ khóa / mở tự động -->
                         <button
                             type="button"
                             id="autoRegistrationBtn"
                             onclick="setRegistrationLock('auto')">
+
                             🔄 Theo lịch tự động
+
                         </button>
 
+
+                        <!-- Thông báo trạng thái đăng ký -->
                         <p id="registrationMessage"></p>
+
                     </div>
 
+
+                    <!-- ==================== THỐNG KÊ ĐĂNG KÝ ==================== -->
+
                     <div class="admin-stats">
+
+                        <!-- Tổng số đăng ký -->
                         <div class="stat-card">
                             <h3 id="totalRequests">0</h3>
                             <p>Tổng đăng ký</p>
                         </div>
 
+
+                        <!-- Số đăng ký chờ duyệt -->
                         <div class="stat-card">
                             <h3 id="pendingRequests">0</h3>
                             <p>Chờ duyệt</p>
                         </div>
 
+
+                        <!-- Số đăng ký đã duyệt -->
                         <div class="stat-card">
                             <h3 id="approvedRequests">0</h3>
                             <p>Đã duyệt</p>
                         </div>
+
                     </div>
 
+
+                    <!-- ==================== BẢNG LỊCH NHÂN VIÊN ==================== -->
+
                     <div class="admin-table-wrapper">
+
                         <table class="admin-table">
+
                             <thead>
                                 <tr>
                                     <th>STT</th>
                                     <th>Họ tên nhân viên</th>
+
                                     <th>T2</th>
                                     <th>T3</th>
                                     <th>T4</th>
@@ -131,37 +261,73 @@
                                     <th>T6</th>
                                     <th>T7</th>
                                     <th>CN</th>
+
                                     <th>Ghi chú</th>
                                     <th>Trạng thái</th>
                                     <th>Thao tác</th>
                                 </tr>
                             </thead>
 
+                            <!-- JavaScript hiển thị lịch tại đây -->
                             <tbody id="adminScheduleBody"></tbody>
+
                         </table>
+
                     </div>
+
+
+                    <!-- ==================== CHÚ THÍCH CA LÀM ==================== -->
 
                     <div class="admin-legend">
-                        <span class="legend-off">OFF - Nghỉ</span>
-                        <span class="legend-all">ALL - 8 tiếng</span>
-                        <span class="legend-s5">S5 - 08h đến 16h</span>
-                        <span class="legend-c13">C13 - 15h đến 23h</span>
+
+                        <span class="legend-off">
+                            OFF - Nghỉ
+                        </span>
+
+                        <span class="legend-all">
+                            ALL - 8 tiếng
+                        </span>
+
+                        <span class="legend-s5">
+                            S5 - 08h đến 16h
+                        </span>
+
+                        <span class="legend-c13">
+                            C13 - 15h đến 23h
+                        </span>
+
                     </div>
 
+
+                    <!-- Thông báo quản lý lịch -->
                     <p id="adminMessage"></p>
 
                 </main>
 
-                <!-- MENU QUẢN LÝ NHÂN VIÊN -->
-                <section class="account-management"
+
+
+                <!-- ================================================== -->
+                <!--              2. QUẢN LÝ NHÂN VIÊN                  -->
+                <!-- ================================================== -->
+
+                <section
+                    class="account-management"
                     id="accountPanel"
                     style="display: none;">
 
                     <h2>QUẢN LÝ TÀI KHOẢN NHÂN VIÊN</h2>
-                    <p>Kiểm tra và phê duyệt tài khoản nhân viên mới.</p>
+
+                    <p>
+                        Kiểm tra và phê duyệt tài khoản nhân viên mới.
+                    </p>
+
+
+                    <!-- ==================== DANH SÁCH TÀI KHOẢN ==================== -->
 
                     <div class="employee-table-wrapper">
+
                         <table class="employee-schedule-table">
+
                             <thead>
                                 <tr>
                                     <th>STT</th>
@@ -173,17 +339,31 @@
                                 </tr>
                             </thead>
 
+                            <!-- JavaScript hiển thị tài khoản tại đây -->
                             <tbody id="accountRequestBody">
+
                                 <tr>
-                                    <td colspan="6">Đang tải tài khoản...</td>
+                                    <td colspan="6">
+                                        Đang tải tài khoản...
+                                    </td>
                                 </tr>
+
                             </tbody>
+
                         </table>
+
                     </div>
 
                 </section>
-                <!-- MENU XUẤT ẢNH LỊCH LÀM VIỆC -->
-                <section class="export-management"
+
+
+
+                <!-- ================================================== -->
+                <!--              3. XUẤT ẢNH LỊCH LÀM                  -->
+                <!-- ================================================== -->
+
+                <section
+                    class="export-management"
                     id="exportPanel"
                     style="display: none;">
 
@@ -194,84 +374,341 @@
                         ghi chú, trạng thái duyệt và sự kiện của từng ngày.
                     </p>
 
+
+                    <!-- ==================== THIẾT LẬP XUẤT ẢNH ==================== -->
+
                     <div class="export-controls">
+
                         <div>
-                            <label for="exportWeek">Chọn tuần:</label>
-                            <input type="date" id="exportWeek">
+
+                            <label for="exportWeek">
+                                Chọn tuần:
+                            </label>
+
+                            <input
+                                type="date"
+                                id="exportWeek">
+
                         </div>
 
-                        <button type="button"
+
+                        <!-- Nút xuất ảnh PNG -->
+                        <button
+                            type="button"
                             id="exportImageBtn"
                             onclick="exportAdminScheduleImage()">
+
                             🖼️ Xuất ảnh PNG
+
                         </button>
+
                     </div>
 
+
+                    <!-- Hướng dẫn xuất ảnh -->
                     <p class="export-hint">
+
                         Ảnh được thiết kế theo khổ ngang,
                         nền trắng, phù hợp để lưu và in lịch làm việc.
+
                     </p>
 
+
+                    <!-- Thông báo xuất ảnh -->
                     <p id="exportMessage" aria-live="polite"></p>
 
                 </section>
 
-                <!-- MENU QUẢN LÝ SỰ KIỆN -->
-                <section class="event-management"
+
+
+                <!-- ================================================== -->
+                <!--              4. QUẢN LÝ BẢO MẬT ADMIN              -->
+                <!-- ================================================== -->
+
+                <section
+                    id="passwordPanel"
+                    style="display: none;">
+
+                    <h2>QUẢN LÝ BẢO MẬT ADMIN</h2>
+
+
+                    <!-- ==================== ĐỔI EMAIL ADMIN ==================== -->
+
+                    <h3>ĐỔI EMAIL ADMIN</h3>
+
+                    <p>
+                        Cập nhật email đăng nhập tài khoản quản trị.
+                    </p>
+
+
+                    <!-- Form cập nhật email Admin -->
+                    <form id="adminChangeEmailForm">
+
+                        <label>Email mới</label>
+
+                        <input
+                            type="email"
+                            id="newAdminEmail"
+                            placeholder="Nhập Gmail mới"
+                            required
+                        >
+
+
+                        <label>Mật khẩu hiện tại</label>
+
+                        <input
+                            type="password"
+                            id="adminEmailPassword"
+                            placeholder="Nhập mật khẩu hiện tại"
+                            required
+                        >
+
+
+                        <button type="submit">
+                            CẬP NHẬT EMAIL
+                        </button>
+
+
+                        <!-- Thông báo đổi email -->
+                        <p id="changeEmailMessage"></p>
+
+                    </form>
+
+
+                    <hr>
+
+
+                    <!-- ==================== ĐỔI MẬT KHẨU ADMIN ==================== -->
+
+                    <h3>ĐỔI MẬT KHẨU ADMIN</h3>
+
+                    <p>
+                        Thay đổi mật khẩu đăng nhập tài khoản quản trị.
+                    </p>
+
+
+                    <!-- Form cập nhật mật khẩu Admin -->
+                    <form id="adminChangePasswordForm">
+
+
+                        <!-- Mật khẩu hiện tại -->
+                        <label for="currentAdminPassword">
+                            Mật khẩu hiện tại
+                        </label>
+
+                        <input
+                            type="password"
+                            id="currentAdminPassword"
+                            placeholder="Nhập mật khẩu hiện tại"
+                            required
+                        >
+
+
+                        <!-- Mật khẩu mới -->
+                        <label for="newAdminPassword">
+                            Mật khẩu mới
+                        </label>
+
+                        <input
+                            type="password"
+                            id="newAdminPassword"
+                            placeholder="Nhập mật khẩu mới"
+                            minlength="6"
+                            required
+                        >
+
+
+                        <!-- Xác nhận mật khẩu mới -->
+                        <label for="confirmAdminPassword">
+                            Nhập lại mật khẩu mới
+                        </label>
+
+                        <input
+                            type="password"
+                            id="confirmAdminPassword"
+                            placeholder="Nhập lại mật khẩu mới"
+                            minlength="6"
+                            required
+                        >
+
+
+                        <!-- Nút cập nhật mật khẩu -->
+                        <button type="submit">
+
+                            🔐 CẬP NHẬT MẬT KHẨU
+
+                        </button>
+
+
+                        <!-- Thông báo đổi mật khẩu -->
+                        <p id="changePasswordMessage"></p>
+
+
+                        <!-- Gửi email đặt lại mật khẩu -->
+                        <button
+                            type="button"
+                            id="resetAdminPasswordBtn"
+                            onclick="sendAdminPasswordReset()">
+
+                            📧 GỬI EMAIL ĐẶT LẠI MẬT KHẨU
+
+                        </button>
+
+                    </form>
+
+                </section>
+
+
+
+                <!-- ================================================== -->
+                <!--                  5. QUẢN LÝ SỰ KIỆN               -->
+                <!-- ================================================== -->
+
+                <section
+                    class="event-management"
                     id="eventsPanel"
                     style="display: none;">
 
                     <h2>QUẢN LÝ SỰ KIỆN</h2>
 
+
+                    <!-- ==================== FORM THÊM SỰ KIỆN ==================== -->
+
                     <form id="eventForm">
 
-                        <label for="eventTitle">Tên sự kiện</label>
+
+                        <!-- Tên sự kiện -->
+                        <label for="eventTitle">
+                            Tên sự kiện
+                        </label>
+
                         <input
                             type="text"
                             id="eventTitle"
                             placeholder="Ví dụ: Họp nhân viên"
-                            required>
+                            required
+                        >
 
-                        <label for="eventDate">Ngày diễn ra</label>
+
+                        <!-- Ngày diễn ra -->
+                        <label for="eventDate">
+                            Ngày diễn ra
+                        </label>
+
                         <input
                             type="date"
                             id="eventDate"
-                            required>
+                            required
+                        >
 
-                        <label for="eventDescription">Nội dung sự kiện</label>
+
+                        <!-- Nội dung sự kiện -->
+                        <label for="eventDescription">
+                            Nội dung sự kiện
+                        </label>
+
                         <textarea
                             id="eventDescription"
                             placeholder="Nhập nội dung sự kiện..."
-                            required></textarea>
+                            required
+                        ></textarea>
 
+
+                        <!-- Nút thêm / chỉnh sửa sự kiện -->
                         <button
                             type="submit"
                             class="event-save-btn"
                             id="eventSubmitBtn">
+
                             Thêm sự kiện
+
                         </button>
 
                     </form>
 
+
+                    <!-- ==================== DANH SÁCH SỰ KIỆN ==================== -->
+
                     <h3>Danh sách sự kiện đã tạo</h3>
 
+                    <!-- JavaScript hiển thị danh sách sự kiện -->
                     <div id="adminEventList"></div>
 
                 </section>
 
+
             </div>
+            <!-- KẾT THÚC KHU VỰC NỘI DUNG BÊN PHẢI -->
+
         </div>
+        <!-- KẾT THÚC BỐ CỤC QUẢN TRỊ -->
+
+    </div>
+    <!-- KẾT THÚC TRANG QUẢN TRỊ ADMIN -->
+
+
+
+    <!-- ================================================== -->
+    <!--                 POPUP BẢNG MÃ CA LÀM               -->
+    <!-- ================================================== -->
+
+    <div
+        id="shiftGuideModal"
+        class="shift-guide-modal"
+        onclick="closeShiftGuideOutside(event)">
+
+        <div class="shift-guide-modal-content">
+
+
+            <!-- Nút đóng popup -->
+            <button
+                type="button"
+                class="close-shift-guide"
+                onclick="closeShiftGuide()">
+
+                ×
+
+            </button>
+
+
+            <!-- Tiêu đề popup -->
+            <h2>BẢNG CA LÀM</h2>
+
+
+            <!-- Hình ảnh bảng thời gian ca làm -->
+            <img
+                src="Bangcalam.png"
+                alt="Bảng thời gian các ca làm DREAMGAME"
+                class="shift-guide-image">
+
+        </div>
+
     </div>
 
-    <!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
-<!-- Firebase Config -->
-<script src="firebase-config.js"></script>
 
-<!-- JavaScript chính -->
-<script src="script.js"></script>
+    <!-- ================================================== -->
+    <!--                 KẾT NỐI FIREBASE                   -->
+    <!-- ================================================== -->
+
+    <!-- Firebase App -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+
+    <!-- Firebase Authentication: đăng nhập và xác thực -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <!-- Firebase Firestore: lưu trữ dữ liệu -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+
+    <!-- ==================== CẤU HÌNH FIREBASE ==================== -->
+
+    <script src="firebase-config.js"></script>
+
+
+    <!-- ==================== JAVASCRIPT CHÍNH ==================== -->
+
+    <script src="script.js"></script>
+
 </body>
 </html>
